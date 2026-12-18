@@ -1,0 +1,29 @@
+---
+- name: Add Trivy apt repository key
+  ansible.builtin.get_url:
+    url: https://aquasecurity.github.io/trivy-repo/deb/public.key
+    dest: /usr/share/keyrings/trivy.asc
+    mode: "0644"
+    force: false
+  become: true
+
+- name: Add Trivy repository
+  vars:
+    trivy_distribution_release: "{{ ansible_distribution_release | lower }}"
+    trivy_repository_suite: >-
+      {{
+        (apt_repositories_suite_overrides | default({})).get(
+          trivy_distribution_release,
+          trivy_distribution_release,
+        )
+      }}
+  ansible.builtin.deb822_repository:
+    name: trivy
+    types: deb
+    uris: https://aquasecurity.github.io/trivy-repo/deb
+    suites: "{{ trivy_repository_suite }}"
+    components: main
+    signed_by: /usr/share/keyrings/trivy.asc
+    state: present
+  become: true
+  notify: Update apt cache

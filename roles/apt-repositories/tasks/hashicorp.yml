@@ -1,0 +1,32 @@
+---
+- name: Add HashiCorp apt repository key
+  ansible.builtin.get_url:
+    url: https://apt.releases.hashicorp.com/gpg
+    dest: /usr/share/keyrings/hashicorp-archive-keyring.asc
+    mode: "0644"
+    force: false
+  become: true
+
+- name: Add HashiCorp repository
+  vars:
+    hashicorp_distribution_release: "{{ ansible_distribution_release | lower }}"
+    # HashiCorp may not publish a suite for a new Ubuntu codename on day one.
+    # Use an explicit fallback instead of breaking apt cache updates for the host.
+    hashicorp_repository_suite: >-
+      {{
+        (apt_repositories_hashicorp_suite_overrides | default({})).get(
+          hashicorp_distribution_release,
+          hashicorp_distribution_release,
+        )
+      }}
+  ansible.builtin.deb822_repository:
+    name: hashicorp
+    types: deb
+    uris: https://apt.releases.hashicorp.com
+    suites: "{{ hashicorp_repository_suite }}"
+    components: main
+    architectures: amd64
+    signed_by: /usr/share/keyrings/hashicorp-archive-keyring.asc
+    state: present
+  become: true
+  notify: Update apt cache

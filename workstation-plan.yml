@@ -1,0 +1,25 @@
+---
+- name: Review Ubuntu workstation selection without sudo
+  hosts: all
+  gather_facts: true
+  become: false
+  tasks:
+    - name: Validate target for the default Ubuntu release assets
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.distribution == 'Ubuntu'
+          - ansible_facts.architecture == 'x86_64'
+          - not (workstation_wsl | bool) or ansible_facts.kernel is search('(?i)microsoft|wsl')
+    - name: Show selected workstation features
+      ansible.builtin.debug:
+        msg:
+          environment: "{{ workstation_environment }}"
+          login_shell: "{{ base_user_shell }}"
+          gui: "{{ workstation_install_gui_apps }}"
+          snaps: "{{ workstation_install_snaps }}"
+          neovim: "{{ neovim_install_method if neovim_enabled else 'disabled' }}"
+          apt: "{{ base_bootstrap_packages + base_cli_packages + cli_tools_packages }}"
+          releases: "{{ base_github_releases | map(attribute='repository') | list }}"
+          onepassword: "{{ onepassword_enabled }}"
+          dotfiles: "{{ chezmoi_apply_enabled }}"
+          ai: "{{ ai_tools_enabled | default(false) }}"

@@ -1,0 +1,9 @@
+---
+# Independent entry point avoids running the workstation's always-tagged base roles.
+- name: Provision AI command-line tools only
+  hosts: all
+  gather_facts: true
+  become: false
+  roles:
+    - role: ai_tools
+      tags: [ai-tools]

@@ -1,0 +1,52 @@
+---
+ai_tools_home: "{{ ansible_facts.user_dir }}"
+ai_tools_catalog:
+  opencode:
+    url: https://opencode.ai/v2/install
+    checksum: d29b6c2dd5b05c554f9fdf30641f94f5ecdd595ceaafa91b74fa5b352800004a
+  claude:
+    url: https://claude.ai/install.sh
+    checksum: 2c5506d110560bf618bbe88f678f2c2a0047c86a9c6585fc84976120b1de0b44
+    args: [stable]
+  agy:
+    url: https://antigravity.google/cli/install.sh
+    checksum: 62966c07365423bd4dc209355060744058fb30d60f5323e2d360e39de64e5042
+    args: [--dir, "{{ ai_tools_home }}/.local/bin"]
+  copilot:
+    url: https://gh.io/copilot-install
+    checksum: 00efcc2e196f0793d097935d6230062fc66e8247dc01334d2ac3eae4e26a1c7f
+  grok:
+    url: https://x.ai/cli/unified/install.sh
+    checksum: c514f922e7a3d1ad321d394886d8e376fea0e4d1efa3fff745fecd837d88600c
+  hermes:
+    url: https://hermes-agent.nousresearch.com/install.sh
+    checksum: 834210f073bf44b46d7831cb909287a5582de9dcad322c76e8fd7a70339faa39
+    args: [--channel, stable, --non-interactive, --skip-browser, --skip-computer-use, --no-gateway-service]
+
+# npm dist.integrity (SHA-512 in hex) for the native tarballs used by the V2 installer.
+ai_tools_opencode_version: 2.6.3
+ai_tools_archives:
+  linux-x64: a61a368964a94d72641aa37c227935c79537b369d0eded6c30da0b12f07b37f2a098562ea013e446cbbfa23eb0e50bf3c25463b81980ca645e7ff7f143325684
+  linux-x64-baseline: dee07689c6c5fd48c36ee996e0386c67086660871c5cb90d2079b53ff64ad00c9846239da8ed357b425086223e296468ca0d866a4050b2e70f7fef64aa8054fa
+  linux-arm64: 39b45809d8c3f777c960ee75a8ea8f74eb3adb58b59bd9c7a837494fa7ce36ab73846cfbec94262048e41c1e9dca9423d982fd15c9e77f9a5106d159288bac3d
+  darwin-arm64: 1ccc1179a99db837f174454692516d6ccd6a6bc22eaa071c8049e68108dd57ed530cd3af3c70a92ad8a9d3c601dbfe91d1686f9951283681f1f2f4f09c663da2
+  darwin-x64: dc762bcaafc2e51ebc60b39f87d819b1b5cdaa2e0756f17d71850e66e7282e18fe24fbeff411260311d092021d5a8309018a8b2cb3c18d1f4955a2bd1244f336
+  darwin-x64-baseline: 2c95d8c3f46586cfce3235362241c1a77c30fc828a2b3bb1312f47bfdbf3b1c85bb15c6f03f671d64a38851e402bb3104a0c2b5f08efffda2008c990fd979549
+
+ai_tools_default_policy:
+  opencode: manual
+  claude: native
+  agy: manual
+  copilot: native
+  grok: manual
+  hermes: manual
+
+ai_tools_system_path: /opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+ai_tools_env:
+  HOME: "{{ ai_tools_home }}"
+  SHELL: /bin/zsh
+  PREFIX: "{{ ai_tools_home }}/.local"
+  GROK_CHANNEL: stable
+  HERMES_HOME: "{{ ai_tools_home }}/.hermes"
+  HERMES_REPO_URL: https://github.com/NousResearch/hermes-agent.git
+  PATH: "{{ ai_tools_home }}/.opencode/bin:{{ ai_tools_home }}/.local/bin:{{ ai_tools_home }}/.grok/bin:{{ ai_tools_system_path }}"

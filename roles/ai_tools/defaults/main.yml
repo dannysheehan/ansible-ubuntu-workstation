@@ -1,0 +1,10 @@
+---
+# List only the approved assistants for this workstation.
+ai_tools_selected: [opencode, claude, agy, copilot, grok, hermes]
+ai_tools_audit_only: false
+# Installation never implies permission to upgrade.
+ai_tools_action: install
+ai_tools_allow_opencode_migration: false
+ai_tools_allow_hermes_update: false
+# Override individual entries here. "hold" excludes a tool from explicit upgrades.
+ai_tools_update_policy: {}

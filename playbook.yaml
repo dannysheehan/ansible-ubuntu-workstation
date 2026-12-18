@@ -1,0 +1,103 @@
+---
+- name: Configure Ubuntu workstation
+  hosts: all
+  gather_facts: true
+
+  pre_tasks:
+    - name: Detect graphical desktop from display manager
+      when:
+        - workstation_environment == 'headless'
+        - workstation_environment_override is not defined
+      block:
+        - name: Check whether a display manager is active
+          ansible.builtin.shell: |
+            set -euo pipefail
+            for dm in gdm3 gdm lightdm sddm; do
+              if systemctl is-active --quiet "$dm"; then
+                echo "$dm"
+                exit 0
+              fi
+            done
+            exit 1
+          args:
+            executable: /bin/bash
+          register: workstation_display_manager_check
+          changed_when: false
+          failed_when: false
+          become: true
+
+        - name: Promote environment to GUI when a display manager is active
+          ansible.builtin.set_fact:
+            workstation_environment: gui
+            workstation_gui_enabled: true
+            workstation_headless: false
+            workstation_install_gui_apps: true
+          when: workstation_display_manager_check.rc == 0
+
+    - name: Display detected environment
+      ansible.builtin.debug:
+        msg: |
+          Environment: {{ workstation_environment }}
+          GUI enabled: {{ workstation_gui_enabled }}
+          Install GUI apps: {{ workstation_install_gui_apps }}
+          Install snaps: {{ workstation_install_snaps }}
+
+    - name: Remove legacy source list files
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop: "{{ apt_repositories_legacy_files }}"
+      become: true
+      tags: [always, repositories]
+
+  roles:
+    # Core roles (all environments)
+    - role: base
+      tags: [base, always]
+
+    - role: snap-packages
+      snap_packages: "{{ cli_snap_packages }}"
+      tags: [snaps, cli-tools, tools, neovim, editor]
+      when: workstation_install_snaps | bool
+
+    - role: neovim
+      tags: [neovim, editor]
+      when: neovim_enabled | bool
+
+    - role: apt-repositories
+      tags: [repositories, always]
+
+    - role: cli-tools
+      tags: [cli-tools, tools]
+
+    # GUI-only roles
+    - role: snap-packages
+      snap_packages: "{{ gui_apps_snap_packages }}"
+      tags: [snaps, gui, desktop]
+      when:
+        - workstation_install_snaps | bool
+        - workstation_install_gui_apps | bool
+
+    - role: gui-applications
+      tags: [gui, desktop]
+      when: workstation_install_gui_apps | bool
+
+    # Optional roles
+    - role: vagrant
+      tags: [vagrant, optional]
+      when: vagrant_workstation_enabled | bool
+
+    - role: ai_tools
+      tags: [ai-tools]
+      when: ai_tools_enabled | default(false) | bool
+
+  post_tasks:
+    - name: Reconcile the user's dotfiles
+      ansible.builtin.import_tasks: tasks/chezmoi.yml
+      become: true
+      become_user: "{{ base_user_name }}"
+      environment:
+        HOME: "{{ base_user_home }}"
+        PATH: "{{ base_user_home }}/.local/bin:{{ ansible_env.PATH }}"
+      when: chezmoi_apply_enabled | bool
+      tags: [chezmoi, dotfiles]

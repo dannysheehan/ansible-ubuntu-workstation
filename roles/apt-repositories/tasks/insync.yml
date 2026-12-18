@@ -1,0 +1,39 @@
+---
+- name: Download Insync signing key
+  ansible.builtin.get_url:
+    url: https://apt.insync.io/insynchq.gpg
+    dest: /usr/share/keyrings/insynchq.gpg.raw
+    mode: "0644"
+    force: false
+  become: true
+
+- name: Dearmor Insync signing key
+  ansible.builtin.command:
+    cmd: gpg --dearmor --output /usr/share/keyrings/insync.gpg /usr/share/keyrings/insynchq.gpg.raw
+  args:
+    creates: /usr/share/keyrings/insync.gpg
+  become: true
+
+- name: Add Insync repository
+  vars:
+    insync_distribution_release: "{{ ansible_distribution_release | lower }}"
+    insync_repository_suite: >-
+      {{
+        (apt_repositories_suite_overrides | default({})).get(
+          insync_distribution_release,
+          insync_distribution_release,
+        )
+      }}
+  ansible.builtin.deb822_repository:
+    name: insync
+    types: deb
+    uris: "https://apt.insync.io/{{ ansible_distribution | lower }}"
+    suites: "{{ insync_repository_suite }}"
+    components:
+      - non-free
+      - contrib
+    architectures: amd64
+    signed_by: /usr/share/keyrings/insync.gpg
+    state: present
+  become: true
+  notify: Update apt cache

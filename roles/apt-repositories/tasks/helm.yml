@@ -1,0 +1,21 @@
+---
+- name: Add Helm apt repository key
+  ansible.builtin.get_url:
+    url: https://packages.buildkite.com/helm-linux/helm-debian/gpgkey
+    dest: /usr/share/keyrings/helm.asc
+    mode: "0644"
+    force: false
+  become: true
+
+- name: Add Helm repository
+  ansible.builtin.deb822_repository:
+    name: helm
+    types: deb
+    uris: https://packages.buildkite.com/helm-linux/helm-debian/any
+    suites: any
+    components: main
+    architectures: amd64
+    signed_by: /usr/share/keyrings/helm.asc
+    state: present
+  become: true
+  notify: Update apt cache

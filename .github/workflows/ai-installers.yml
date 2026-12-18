@@ -1,0 +1,66 @@
+---
+name: AI installer integrity
+"on":
+  schedule:
+    - cron: "23 20 * * 0"
+  pull_request:
+    paths: ["roles/ai_tools/**", ".github/workflows/ai-installers.yml"]
+  workflow_dispatch:
+    inputs:
+      tool:
+        description: Installer to refresh after manual review (blank runs audit only)
+        required: false
+        type: string
+      digest:
+        description: Independently reviewed SHA-256 of that installer
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 roles/ai_tools/tests/test_maintenance.py
+      - name: Ensure the catalog parser is available
+        if: github.event_name != 'pull_request'
+        run: /usr/bin/python3 -c 'import yaml' || sudo apt-get install -y python3-yaml
+      - name: Audit vendor scripts without executing them
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.tool)
+        run: /usr/bin/python3 roles/ai_tools/tests/check_installers.py
+
+  refresh:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.tool && inputs.digest
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: /usr/bin/python3 -c 'import yaml' || sudo apt-get install -y python3-yaml
+      - name: Confirm the reviewed digest still matches
+        env:
+          TOOL: ${{ inputs.tool }}
+          DIGEST: ${{ inputs.digest }}
+        run: /usr/bin/python3 roles/ai_tools/tests/check_installers.py --tool "$TOOL" --reviewed-sha256 "$DIGEST"
+      - name: Open a review PR only for an actual change
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TOOL: ${{ inputs.tool }}
+        run: |
+          git diff --quiet && exit 0
+          branch="maintenance/ai-$TOOL-$GITHUB_RUN_ID"
+          git switch -c "$branch"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add roles/ai_tools/vars/main.yml
+          git commit -m "Refresh reviewed $TOOL installer checksum"
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" --title "Refresh reviewed $TOOL installer checksum" \
+            --body "Manual review supplied the digest. The workflow checked the current download without running it. Verify the diff before merging."

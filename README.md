@@ -1,0 +1,57 @@
+# Ubuntu DevOps Workstations
+
+Use Ansible to provision Ubuntu desktops, headless systems or Ubuntu under
+WSL. The baseline includes Zsh, Git tooling, Neovim, chezmoi, Terraform, Vault,
+Trivy and Helm. Review the [package lists](group_vars/all.yml) before applying.
+A private dotfiles repository and GitHub account are optional.
+
+## Start here
+
+| Situation | Guide |
+|---|---|
+| Ubuntu on this computer | Quick start below |
+| Remote Linux desktop or server | [SSH bootstrap](docs/bootstrap.md) and [environment selection](docs/reference.md#provisioning-desktops-over-ssh) |
+| Windows with Ubuntu WSL | [WSL setup](docs/wsl.md) |
+| Test without provisioning your computer | [Disposable Vagrant machines](docs/reference.md#vagrant-testing) |
+
+## Quick start
+
+The controller needs Python 3.12+, venv, [uv](https://docs.astral.sh/uv/),
+Make and Git. The Ubuntu target needs Python 3, python3-apt and a sudo-capable
+user. For local provisioning they are the same machine. From the repo root run
+
+```sh
+make setup
+export TARGET=inventory/hosts
+make target-ping
+make target-plan
+make target-check ARGS=-K
+```
+
+For remote provisioning change TARGET to your edited copy of
+[remote.ini](inventory/examples/remote.ini) **before** the ping and preview.
+Check mode can be incomplete on fresh machines that lack package metadata.
+Review proposed repository changes, package selection and the switch to Zsh.
+Then run
+
+```sh
+make target-apply ARGS=-K
+make target-check ARGS=-K
+```
+
+Keep your existing session open while testing a fresh login. Check
+`zsh --version`, `~/.local/bin/chezmoi --version` and `nvim --version`
+on the target. The older `make check` and `make apply` targets start Vagrant.
+
+## Customize and maintain
+
+- [Bootstrap sequence](docs/bootstrap.md) covers controller SSH, GitHub authentication, Git authors, signing and optional dotfiles.
+- [Configuration and operations](docs/reference.md) covers environment overrides, package groups, testing and maintenance.
+- [Chezmoi](CHEZMOI.md) explains editable templates and conflict recovery.
+- [Key-only SSH hardening](roles/ssh_hardening/README.md) is a separate opt-in for a local Ubuntu desktop.
+- [AI tools](roles/ai_tools/README.md) documents `make ai-check AI_INVENTORY="$TARGET"` and explicit upgrades.
+- [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
+
+SSH host-key checking is enabled for real machines. Regenerate old Vagrant
+inventories with `make inventory`. Run `make syntax` and `make lint` in the
+activated controller environment for development checks.

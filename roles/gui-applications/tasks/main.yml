@@ -1,0 +1,22 @@
+---
+- name: Install GUI applications from APT
+  ansible.builtin.apt:
+    name: "{{ gui_apps_apt_packages }}"
+    state: present
+    cache_valid_time: 3600
+  become: true
+  when:
+    - workstation_install_gui_apps | bool
+    - gui_apps_apt_packages | length > 0
+
+- name: Install 1Password desktop app
+  ansible.builtin.include_tasks: onepassword-gui.yml
+  when:
+    - onepassword_enabled | bool
+    - workstation_install_gui_apps | bool
+
+- name: Install the Zed editor
+  ansible.builtin.include_tasks: zed.yml
+  when:
+    - workstation_install_gui_apps | bool
+    - gui_apps_zed_enabled | bool

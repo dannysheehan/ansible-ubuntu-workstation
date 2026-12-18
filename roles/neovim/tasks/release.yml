@@ -1,0 +1,101 @@
+---
+- name: Require a supported upstream archive architecture
+  ansible.builtin.assert:
+    that: ansible_architecture in neovim_architectures
+
+- name: Read the selected stable Neovim release
+  ansible.builtin.uri:
+    url: >-
+      https://api.github.com/repos/neovim/neovim/releases/{{ 'latest' if neovim_release_version == 'latest' else 'tags/' ~ neovim_release_version }}
+    return_content: true
+    headers:
+      Accept: application/vnd.github+json
+  register: neovim_release
+  changed_when: false
+  check_mode: false
+  become: false
+
+- name: Require stable release metadata
+  ansible.builtin.assert:
+    that:
+      - not neovim_release.json.prerelease
+      - not neovim_release.json.draft
+      - neovim_release.json.tag_name is match('^v[0-9]+\.[0-9]+\.[0-9]+$')
+
+- name: Locate the native release archive
+  ansible.builtin.set_fact:
+    neovim_archive_name: "nvim-linux-{{ neovim_architectures[ansible_architecture] }}"
+    neovim_release_path: "{{ neovim_install_root }}/{{ neovim_release.json.tag_name }}-{{ neovim_architectures[ansible_architecture] }}"
+
+- name: Select the download and checksum from release metadata
+  ansible.builtin.set_fact:
+    neovim_release_asset: "{{ neovim_release.json.assets | selectattr('name', 'equalto', neovim_archive_name ~ '.tar.gz') | first }}"
+
+- name: Require a verifiable upstream archive
+  ansible.builtin.assert:
+    that:
+      - neovim_release_asset.digest | default('') is match('^sha256:[a-f0-9]{64}$')
+      - neovim_release_asset.browser_download_url is match('^https://github.com/neovim/neovim/releases/download/')
+    fail_msg: The release must provide a SHA-256 archive digest; refusing an unverified download.
+
+- name: Inspect the selected version installation
+  ansible.builtin.stat:
+    path: "{{ neovim_release_path }}/{{ neovim_archive_name }}/bin/nvim"
+  register: neovim_release_installed
+
+- name: Report pending Neovim release installation
+  ansible.builtin.debug:
+    msg: "Would install {{ neovim_release.json.tag_name }} with checksum {{ neovim_release_asset.digest }}."
+  changed_when: true
+  when: ansible_check_mode and not neovim_release_installed.stat.exists
+
+- name: Install and verify the selected release before activating it
+  when:
+    - not ansible_check_mode
+    - not neovim_release_installed.stat.exists
+  block:
+    - name: Create a versioned installation directory
+      ansible.builtin.file:
+        path: "{{ neovim_release_path }}"
+        state: directory
+        mode: "0755"
+
+    - name: Download and verify the official archive
+      ansible.builtin.get_url:
+        url: "{{ neovim_release_asset.browser_download_url }}"
+        dest: "{{ neovim_release_path }}/archive.tar.gz"
+        checksum: "{{ neovim_release_asset.digest }}"
+        mode: "0644"
+
+    - name: Extract the complete Neovim runtime
+      ansible.builtin.unarchive:
+        src: "{{ neovim_release_path }}/archive.tar.gz"
+        dest: "{{ neovim_release_path }}/"
+        remote_src: true
+
+- name: Validate the candidate Neovim runtime before activation
+  ansible.builtin.command:
+    argv:
+      - "{{ neovim_release_path }}/{{ neovim_archive_name }}/bin/nvim"
+      - --headless
+      - -u
+      - NONE
+      - -i
+      - NONE
+      - '+lua assert(vim.fn.has("nvim-0.11.2") == 1); assert(vim.fn.filereadable(vim.env.VIMRUNTIME .. "/doc/help.txt") == 1)'
+      - +qa
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: Ensure the executable directory exists
+  ansible.builtin.file:
+    path: "{{ neovim_release_binary | dirname }}"
+    state: directory
+    mode: "0755"
+
+- name: Activate the verified Neovim release
+  ansible.builtin.file:
+    src: "{{ neovim_release_path }}/{{ neovim_archive_name }}/bin/nvim"
+    dest: "{{ neovim_release_binary }}"
+    state: link
+    force: "{{ ansible_check_mode }}"

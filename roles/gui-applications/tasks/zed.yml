@@ -1,0 +1,20 @@
+---
+- name: Install Zed runtime and installer dependencies
+  ansible.builtin.apt:
+    name: "{{ gui_apps_zed_dependencies }}"
+    state: present
+    cache_valid_time: 3600
+  become: true
+
+- name: Install the official stable Zed build as the workstation user
+  ansible.builtin.shell:
+    cmd: set -o pipefail && curl -fsSL https://zed.dev/install.sh | sh
+    executable: /bin/bash
+    creates: "{{ base_user_home }}/.local/zed.app/libexec/zed-editor"
+  become: true
+  become_user: "{{ base_user_name }}"
+  environment:
+    HOME: "{{ base_user_home }}"
+    SHELL: /bin/sh
+    ZED_CHANNEL: stable
+    ZED_VERSION: latest

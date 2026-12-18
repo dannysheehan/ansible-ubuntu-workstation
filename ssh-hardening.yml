@@ -1,0 +1,9 @@
+---
+# Separate from playbook.yaml so base roles and Vagrant are never selected.
+- name: Require public keys for incoming Ubuntu desktop SSH
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  roles:
+    - role: ssh_hardening
+      ssh_hardening_enabled: true

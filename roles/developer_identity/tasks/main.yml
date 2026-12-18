@@ -1,0 +1,65 @@
+---
+- name: Check user and public key selection
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.user_uid | int != 0
+      - developer_identity_key_name is match('^[a-zA-Z0-9][a-zA-Z0-9_.-]*$')
+      - not developer_identity_checkout or developer_identity_checkout is match('^/')
+
+- name: Inspect the selected public key on the target
+  ansible.builtin.stat:
+    path: "{{ developer_identity_home }}/.ssh/{{ developer_identity_key_name }}.pub"
+  register: developer_identity_public
+
+- name: Read SSH public fingerprint
+  ansible.builtin.command:
+    argv: [ssh-keygen, -lf, "{{ developer_identity_public.stat.path }}"]
+  register: developer_identity_fingerprint
+  changed_when: false
+  check_mode: false
+  when: developer_identity_public.stat.isreg | default(false)
+
+- name: Read effective Git identity settings without exposing credential helpers
+  ansible.builtin.command:
+    argv: [git, config, --get, "{{ item }}"]
+    chdir: "{{ developer_identity_checkout or developer_identity_home }}"
+  loop: [user.name, user.email, commit.gpgsign, gpg.format, user.signingkey]
+  changed_when: false
+  check_mode: false
+  register: developer_identity_git
+  failed_when: developer_identity_git.rc not in [0, 1]
+  no_log: true
+
+- name: Summarize local readiness without printing account details
+  ansible.builtin.debug:
+    msg:
+      fingerprint: "{{ (developer_identity_fingerprint.stdout | default('') | split)[1] | default('missing, run make identity-key on the target') }}"
+      configured_git_fields: "{{ developer_identity_git.results | selectattr('rc', 'eq', 0) | map(attribute='item') | list }}"
+      checkout: "{{ developer_identity_checkout or 'home directory, conditional identities may be absent' }}"
+
+- name: Require a public key before testing the selected GitHub identity
+  ansible.builtin.assert:
+    that: developer_identity_public.stat.isreg | default(false)
+  when: developer_identity_check_github | bool
+
+- name: Verify the selected SSH key with GitHub when explicitly requested
+  ansible.builtin.command:
+    argv:
+      - ssh
+      - -F
+      - /dev/null
+      - -a
+      - -T
+      - -oBatchMode=yes
+      - -oIdentitiesOnly=yes
+      - -oStrictHostKeyChecking=yes
+      - -oUpdateHostKeys=no
+      - -oConnectTimeout=10
+      - -i
+      - "{{ developer_identity_home }}/.ssh/{{ developer_identity_key_name }}.pub"
+      - git@github.com
+  changed_when: false
+  check_mode: false
+  register: developer_identity_login
+  failed_when: developer_identity_login.rc != 1 or 'successfully authenticated' not in developer_identity_login.stderr
+  when: developer_identity_check_github | bool

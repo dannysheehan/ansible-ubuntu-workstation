@@ -1,0 +1,44 @@
+---
+- name: Install CLI tools from APT
+  ansible.builtin.apt:
+    name: "{{ cli_tools_packages }}"
+    state: present
+    cache_valid_time: 3600
+  become: true
+  when: cli_tools_packages | length > 0
+
+- name: Install 1Password CLI
+  ansible.builtin.apt:
+    name: 1password-cli
+    state: present
+    cache_valid_time: 3600
+  become: true
+  when: onepassword_enabled | bool
+
+- name: Install Helm diff plugin
+  ansible.builtin.shell: |
+    set -euo pipefail
+
+    plugin_dir="$HOME/.local/share/helm/plugins/helm-diff"
+
+    # Remove broken plugin dir (e.g. incompatible plugin.yaml fields)
+    if [ -d "$plugin_dir" ] && ! helm diff version >/dev/null 2>&1; then
+      rm -rf "$plugin_dir"
+    fi
+
+    # If plugin works, nothing to do
+    if helm diff version >/dev/null 2>&1; then
+      exit 0
+    fi
+
+    if helm version --short 2>/dev/null | grep -q '^v4'; then
+      helm plugin install {{ helm_diff_plugin_repo }} --verify=false
+    else
+      helm plugin install {{ helm_diff_plugin_repo }}
+    fi
+  args:
+    executable: /bin/bash
+  register: helm_diff_install
+  changed_when: "'Installed plugin' in helm_diff_install.stdout"
+  become: false
+  when: not ansible_check_mode

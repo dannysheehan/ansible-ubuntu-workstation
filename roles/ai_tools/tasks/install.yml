@@ -1,0 +1,53 @@
+---
+- name: Avoid overwriting a package-managed OpenCode installation
+  ansible.builtin.assert:
+    that: ai_tools_paths.stdout_lines[0] == ai_tools_bin
+    fail_msg: Review the existing OpenCode package before changing major versions.
+  when: ai_tools_name == 'opencode' and ai_tools_paths.rc == 0
+
+- name: Create private installer staging directory
+  ansible.builtin.tempfile:
+    state: directory
+  register: ai_tools_stage
+
+- name: Run a verified vendor bootstrap as the desktop user
+  environment: "{{ ai_tools_env }}"
+  block:
+    - name: Download reviewed bootstrap with SHA-256 verification
+      ansible.builtin.get_url:
+        url: "{{ ai_tools_spec.url }}"
+        dest: "{{ ai_tools_stage.path }}/install.sh"
+        checksum: "sha256:{{ ai_tools_spec.checksum }}"
+        timeout: 60
+        mode: "0600"
+
+    - name: Install the verified OpenCode V2 package
+      ansible.builtin.include_tasks: opencode.yml
+      when: ai_tools_name == 'opencode'
+
+    - name: Run the vendor installer without interactive login
+      ansible.builtin.command:
+        argv: "{{ ['/bin/bash', ai_tools_stage.path ~ '/install.sh'] + (ai_tools_spec.args | default([])) }}"
+        chdir: "{{ ai_tools_stage.path }}"
+      environment:
+        # agy appends PATH to startup files even with --dir. Isolate those edits.
+        HOME: "{{ ai_tools_stage.path if ai_tools_name == 'agy' else ai_tools_home }}"
+        VERSION: ""
+        GITHUB_TOKEN: ""
+      changed_when: true
+      when: ai_tools_name != 'opencode'
+
+    - name: Verify the installed executable
+      ansible.builtin.command:
+        argv: ["{{ ai_tools_bin }}", --version]
+      register: ai_tools_installed
+      changed_when: false
+
+    - name: Display installed version
+      ansible.builtin.debug:
+        msg: "{{ ai_tools_installed.stdout_lines | first }}"
+  always:
+    - name: Remove temporary installer files
+      ansible.builtin.file:
+        path: "{{ ai_tools_stage.path }}"
+        state: absent

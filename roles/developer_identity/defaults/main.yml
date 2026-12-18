@@ -1,0 +1,6 @@
+---
+developer_identity_home: "{{ ansible_facts.user_dir }}"
+developer_identity_key_name: id_ed25519_github
+# Set an existing checkout to test conditional Git includes and signing settings.
+developer_identity_checkout: ""
+developer_identity_check_github: false

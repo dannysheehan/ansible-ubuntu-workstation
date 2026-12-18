@@ -1,0 +1,23 @@
+---
+gui_apps_apt_packages:
+  - brave-browser
+  - google-chrome-stable
+  - warp-terminal
+  - insync
+  - code
+
+gui_apps_zed_enabled: true
+gui_apps_zed_dependencies:
+  - ca-certificates
+  - curl
+  - tar
+  - gzip
+  - "{{ 'libasound2t64' if ansible_distribution_version is version('24.04', '>=') else 'libasound2' }}"
+  - libvulkan1
+  - libxkbcommon0
+  - libwayland-client0
+  - libx11-6
+  - libxcb1
+  - libfontconfig1
+  - libsecret-1-0
+  - xdg-desktop-portal

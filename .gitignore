@@ -1,0 +1,82 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.python-version
+.venv/
+venv/
+env/
+ENV/
+pip-wheel-metadata/
+build/
+dist/
+*.egg-info/
+
+# Test and lint caches
+.cache/
+.coverage
+coverage.xml
+htmlcov/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.tox/
+
+# Ansible
+.ansible/
+*.retry
+ansible.log
+.vault_pass
+.vault_pass.*
+vault-password*
+*.vault-password
+
+# Local collections or roles installed by ansible-galaxy
+collections/
+roles.galaxy/
+
+# Local external checkouts
+ansible-desktop-ubuntu/
+
+# Vagrant
+vagrant/.vagrant/
+vagrant/vagrant-inventory.ini
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+
+# Editors and OS files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Local tool state
+.codex/
+
+# Local inventories, device settings and credentials stay out of release archives.
+/inventory/private/
+/host_vars/*
+!/host_vars/*.example.yml
+/.vault-password*
+/vagrant/*-inventory.ini
+/inventory/host_vars/localhost.yml
+
+# Keep local agent state and machine-specific credentials private.
+/.codex
+/plans/
+/inventory/host_vars/*
+!/inventory/host_vars/*.example.yml
+id_ed25519*
+id_rsa*
+*.kubeconfig

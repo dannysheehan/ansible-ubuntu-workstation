@@ -1,0 +1,29 @@
+---
+# Disable multiplexing on both legs so a cached login cannot mask a lockout.
+- name: Verify a fresh key login from the second machine
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/ssh
+      - -n
+      - -S
+      - none
+      - -a
+      - -oBatchMode=yes
+      - -oConnectTimeout=8
+      - -oStrictHostKeyChecking=yes
+      - -oUpdateHostKeys=no
+      - -oPreferredAuthentications=publickey
+      - "{{ ssh_hardening_probe_host }}"
+      - >-
+        ssh -nv -S none -a -oBatchMode=yes -oConnectTimeout=8
+        -oStrictHostKeyChecking=yes -oUpdateHostKeys=no
+        -oPreferredAuthentications=publickey {{ ssh_hardening_return_host | quote }} 'hostname; id -un'
+  register: ssh_hardening_probe
+  changed_when: false
+  check_mode: false
+  failed_when: >-
+    ssh_hardening_probe.rc != 0 or
+    ssh_hardening_probe.stdout_lines != [ansible_facts.hostname, ansible_facts.user_id] or
+    (ssh_hardening_verify_policy and
+    'Authentications that can continue: publickey' not in
+    (ssh_hardening_probe.stderr_lines | map('regex_replace', '^debug1: ', '') | list))

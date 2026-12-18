@@ -1,0 +1,101 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/ansible/ansible-lint/main/src/ansiblelint/schemas/tasks.json
+---
+- name: Select one dotfiles source
+  ansible.builtin.assert:
+    that: (chezmoi_source_dir | length > 0) != (chezmoi_source_repo | length > 0)
+    fail_msg: Set either chezmoi_source_repo or an existing chezmoi_source_dir on the target.
+
+- name: Inspect the chezmoi executable
+  ansible.builtin.stat:
+    path: "{{ chezmoi_executable }}"
+  register: chezmoi_binary
+
+- name: Inspect an explicit checkout
+  ansible.builtin.stat:
+    path: "{{ chezmoi_source_dir }}"
+  register: chezmoi_checkout
+  when: chezmoi_source_dir | length > 0
+
+- name: Require the explicit checkout to exist
+  ansible.builtin.assert:
+    that: chezmoi_checkout.stat.isdir | default(false)
+    fail_msg: The selected chezmoi_source_dir must already exist on the target.
+  when: chezmoi_source_dir | length > 0
+
+- name: Locate the user's configured Git working tree
+  ansible.builtin.command:
+    argv:
+      - "{{ chezmoi_executable }}"
+      - execute-template
+      - "{% raw %}{{ .chezmoi.workingTree }}{% endraw %}"
+  register: chezmoi_working_tree
+  check_mode: false
+  changed_when: false
+  when: chezmoi_source_repo | length > 0 and chezmoi_binary.stat.exists
+
+- name: Inspect the existing default dotfiles checkout
+  ansible.builtin.stat:
+    path: "{{ chezmoi_working_tree.stdout }}/.git"
+  register: chezmoi_existing_git
+  when: chezmoi_source_repo | length > 0 and chezmoi_binary.stat.exists
+
+- name: Read the existing source repository
+  ansible.builtin.command:
+    argv: [git, -C, "{{ chezmoi_working_tree.stdout }}", config, --get, remote.origin.url]
+  register: chezmoi_origin
+  check_mode: false
+  changed_when: false
+  failed_when: false
+  no_log: true
+  when: chezmoi_existing_git.stat.exists | default(false)
+
+- name: Require the selected repository before applying an existing source
+  ansible.builtin.assert:
+    that:
+      - chezmoi_origin.rc == 0
+      - chezmoi_origin.stdout == chezmoi_source_repo
+    fail_msg: The default source has a different or missing origin. Review the checkout and select it explicitly with chezmoi_source_dir.
+  when: chezmoi_existing_git.stat.exists | default(false)
+
+- name: Initialize a new dotfiles repository
+  ansible.builtin.command:
+    argv: ["{{ chezmoi_executable }}", init, "{{ chezmoi_source_repo }}"]
+    creates: "{{ chezmoi_working_tree.stdout }}/.git"
+  register: chezmoi_init
+  when: chezmoi_source_repo | length > 0 and chezmoi_binary.stat.exists
+
+- name: Report first-run preview prerequisites
+  ansible.builtin.debug:
+    msg: File-level preview will be available once chezmoi is installed and its source is initialized.
+  changed_when: true
+  when: ansible_check_mode and (not chezmoi_binary.stat.exists or chezmoi_init is changed)
+
+- name: Preview and apply pending dotfiles
+  vars:
+    # The second status column describes the action the next apply would take.
+    chezmoi_pending: "{{ chezmoi_status.stdout_lines | select('match', '^.[^ ]') | list }}"
+    chezmoi_command: >-
+      {{ [chezmoi_executable, '--no-tty'] +
+         (['--source', chezmoi_source_dir] if chezmoi_source_dir | length > 0 else []) }}
+  when: not ansible_check_mode or (chezmoi_binary.stat.exists and chezmoi_init is not changed)
+  block:
+    - name: Read pending dotfile paths
+      ansible.builtin.command:
+        argv: "{{ chezmoi_command + ['status'] }}"
+      check_mode: false
+      changed_when: false
+      register: chezmoi_status
+
+    - name: Show pending dotfile actions
+      ansible.builtin.debug:
+        msg: "{{ chezmoi_pending }}"
+      when: chezmoi_pending | length > 0
+      changed_when: ansible_check_mode
+
+    - name: Apply pending dotfiles
+      ansible.builtin.command:
+        argv: "{{ chezmoi_command + ['--error-on-conflict', 'apply'] }}"
+      when:
+        - not ansible_check_mode
+        - chezmoi_pending | length > 0
+      changed_when: true

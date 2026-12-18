@@ -1,0 +1,191 @@
+---
+- name: Install bootstrap packages
+  ansible.builtin.apt:
+    name: "{{ base_bootstrap_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  become: true
+  when: base_bootstrap_packages | length > 0
+
+- name: Install CLI packages
+  ansible.builtin.apt:
+    name: "{{ base_cli_packages }}"
+    state: present
+    cache_valid_time: 3600
+  become: true
+  when: base_cli_packages | length > 0
+
+- name: Download and install standalone deb packages
+  ansible.builtin.apt:
+    deb: "{{ item.url }}"
+  loop: "{{ base_deb_to_install }}"
+  become: true
+  when: base_deb_to_install | length > 0
+
+- name: Configure workstation user shell
+  ansible.builtin.user:
+    name: "{{ base_user_name }}"
+    shell: "{{ base_user_shell }}"
+  register: base_user_shell_change
+  become: true
+  when: base_user_shell | length > 0
+
+- name: Create zsh startup placeholder
+  ansible.builtin.copy:
+    dest: "{{ base_user_home }}/.zshrc"
+    content: |
+      # Created by Ansible to suppress zsh-newuser-install.
+      # Manage this file with chezmoi.
+    owner: "{{ base_user_name }}"
+    group: "{{ base_user_name }}"
+    mode: "0644"
+    force: false
+  become: true
+  when: base_user_shell | basename == "zsh"
+
+- name: Add workstation user to required groups
+  ansible.builtin.user:
+    name: "{{ base_user_name }}"
+    groups: "{{ item }}"
+    append: true
+  loop: "{{ base_user_groups }}"
+  register: base_group_membership
+  become: true
+  when: base_user_groups | length > 0
+
+- name: Notify when a new login is required for user changes
+  ansible.builtin.debug:
+    msg: "Please log out and log back in for the updated user settings to take effect."
+  when:
+    - >-
+      (
+        base_user_shell_change is defined and
+        base_user_shell_change.changed
+      ) or (
+        base_group_membership is defined and
+        base_group_membership.results | selectattr('changed') | list | length > 0
+      )
+
+- name: Ensure local bin directory exists
+  ansible.builtin.file:
+    path: "{{ base_uv_bin_dir }}"
+    state: directory
+    mode: "0755"
+  become: false
+
+- name: Check whether uv is available
+  ansible.builtin.stat:
+    path: "{{ base_uv_binary_path }}"
+  register: base_uv_command
+  check_mode: false
+  become: false
+  when: base_uv_tools_to_install | length > 0
+
+- name: Report uv would be installed
+  ansible.builtin.debug:
+    msg: "Would install uv to {{ base_uv_bin_dir }}"
+  changed_when: true
+  when:
+    - ansible_check_mode
+    - base_uv_tools_to_install | length > 0
+    - not base_uv_command.stat.exists
+
+- name: Install uv
+  ansible.builtin.shell:
+    cmd: >-
+      set -o pipefail &&
+      curl -LsSf https://astral.sh/uv/install.sh |
+      env UV_INSTALL_DIR="{{ base_uv_bin_dir }}" sh
+    executable: /bin/bash
+  changed_when: true
+  when:
+    - not ansible_check_mode
+    - base_uv_tools_to_install | length > 0
+    - not base_uv_command.stat.exists
+
+- name: Check whether uv is available after install
+  ansible.builtin.stat:
+    path: "{{ base_uv_binary_path }}"
+  register: base_uv_command
+  check_mode: false
+  become: false
+  when:
+    - base_uv_tools_to_install | length > 0
+
+- name: Check existing uv tool executables
+  ansible.builtin.stat:
+    path: "{{ base_uv_bin_dir }}/{{ item.executable | default(item.name) }}"
+    follow: false
+  loop: "{{ base_uv_tools_to_install }}"
+  register: base_uv_tool_executables
+  become: false
+  when:
+    - base_uv_tools_to_install | length > 0
+    - base_uv_command.stat.exists
+
+- name: Remove legacy pipx tool links before uv install
+  ansible.builtin.file:
+    path: "{{ item.stat.path }}"
+    state: absent
+  loop: "{{ base_uv_tool_executables.results | default([]) }}"
+  become: false
+  when:
+    - item.stat.islnk | default(false)
+    - item.stat.lnk_source is search('/pipx/')
+
+- name: Install missing uv tools
+  ansible.builtin.command:
+    argv:
+      - "{{ base_uv_binary_path }}"
+      - tool
+      - install
+      - "{{ item.name }}"
+    creates: "{{ base_uv_bin_dir }}/{{ item.executable | default(item.name) }}"
+  loop: "{{ base_uv_tools_to_install }}"
+  changed_when: true
+  become: false
+  environment:
+    UV_TOOL_BIN_DIR: "{{ base_uv_bin_dir }}"
+  when:
+    - base_uv_tools_to_install | length > 0
+    - ansible_check_mode or base_uv_command.stat.exists
+
+- name: Install applications using gh-release-install
+  vars:
+    base_app_destination: "{{ item.destination | regex_replace('^~', ansible_env.HOME) }}"
+    base_app_version_file: "{{ item.version_file | default('') | regex_replace('^~', ansible_env.HOME) }}"
+    base_version_option: "--version {{ item.version | default('latest') }}"
+    base_extract_option: "{{ '--extract ' ~ item.extract if item.extract is defined and not (item.gz | default(false)) else '' }}"
+    base_version_file_option: "{{ '--version-file ' ~ base_app_version_file if item.version_file is defined else '' }}"
+    base_checksum_option: "{{ '--checksum ' ~ item.checksum if item.checksum is defined else '' }}"
+  ansible.builtin.command: >
+    {{ base_uv_bin_dir }}/gh-release-install {{ item.repository }}
+    "{{ item.asset }}"
+    "{{ base_app_destination }}"
+    {{ base_version_option }}
+    {{ base_extract_option }}
+    {{ base_version_file_option }}
+    {{ base_checksum_option }}
+  loop: "{{ base_github_releases }}"
+  register: base_app_install
+  changed_when: base_app_install.stdout != ""
+  become: false
+  when: base_github_releases | length > 0
+
+- name: Decompress gz binary releases
+  vars:
+    base_app_destination: "{{ item.destination | regex_replace('^~', ansible_env.HOME) }}"
+  ansible.builtin.shell:
+    cmd: >-
+      set -o pipefail &&
+      file '{{ base_app_destination }}' | grep -q gzip &&
+      zcat '{{ base_app_destination }}' | tar -xOf - '{{ item.extract }}' > '{{ base_app_destination }}.tmp' &&
+      mv '{{ base_app_destination }}.tmp' '{{ base_app_destination }}' &&
+      chmod +x '{{ base_app_destination }}'
+    executable: /bin/bash
+  loop: "{{ base_github_releases | selectattr('gz', 'defined') | selectattr('gz') | list }}"
+  become: false
+  register: base_gz_decompress
+  changed_when: base_gz_decompress.rc == 0
+  failed_when: base_gz_decompress.rc not in [0, 1]

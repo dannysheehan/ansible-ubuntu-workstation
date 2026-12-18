@@ -1,0 +1,22 @@
+---
+vagrant_workstation_enabled: false
+
+vagrant_workstation_repository_url: https://apt.releases.hashicorp.com
+vagrant_workstation_repository_key_url: https://apt.releases.hashicorp.com/gpg
+
+vagrant_workstation_packages:
+  - build-essential
+  - libvirt-clients
+  - libvirt-daemon-system
+  - libvirt-dev
+  - pkg-config
+  - qemu-kvm
+  - vagrant
+  - virt-manager
+
+vagrant_workstation_user_groups:
+  - kvm
+  - libvirt
+
+vagrant_workstation_plugins:
+  - vagrant-libvirt

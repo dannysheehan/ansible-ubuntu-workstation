@@ -1,0 +1,5 @@
+---
+# Apply to hosts in the [desktops] inventory group when provisioning over SSH.
+# SSH sessions lack DISPLAY/WAYLAND_DISPLAY, so auto-detection classifies
+# real desktop machines as headless unless overridden here.
+workstation_environment_override: gui

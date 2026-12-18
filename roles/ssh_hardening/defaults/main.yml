@@ -1,0 +1,5 @@
+---
+ssh_hardening_enabled: false
+# A trusted second computer must be able to open a new connection back.
+ssh_hardening_probe_host: ""
+ssh_hardening_return_host: ""

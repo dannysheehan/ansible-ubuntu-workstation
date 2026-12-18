@@ -1,0 +1,4 @@
+---
+- name: Harden SSH only when explicitly requested
+  ansible.builtin.include_tasks: configure.yml
+  when: ssh_hardening_enabled | bool

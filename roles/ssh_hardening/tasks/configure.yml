@@ -1,0 +1,105 @@
+---
+- name: Require a local Ubuntu user and simple SSH aliases
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.distribution == 'Ubuntu'
+      - ansible_connection == 'local'
+      - ansible_facts.user_id != 'root'
+      - ssh_hardening_probe_host is match('^[a-zA-Z0-9][a-zA-Z0-9.-]*$')
+      - ssh_hardening_return_host is match('^[a-zA-Z0-9][a-zA-Z0-9.-]*$')
+
+- name: Check the existing authorized keys file
+  ansible.builtin.command:
+    argv: [ssh-keygen, -l, -f, "{{ ansible_facts.user_dir }}/.ssh/authorized_keys"]
+  changed_when: false
+  check_mode: false
+
+- name: Prove key access before touching the server
+  ansible.builtin.include_tasks: probe.yml
+  vars:
+    ssh_hardening_verify_policy: false
+
+- name: Check the original SSH configuration
+  ansible.builtin.command: /usr/sbin/sshd -t
+  become: true
+  check_mode: false
+  changed_when: false
+
+- name: Install and verify the key-only policy
+  vars:
+    ssh_hardening_path: /etc/ssh/sshd_config.d/00-hardening.conf
+  block:
+    - name: Install the validated SSH drop-in
+      ansible.builtin.copy:
+        src: 00-hardening.conf
+        dest: "{{ ssh_hardening_path }}"
+        owner: root
+        group: root
+        mode: "0644"
+        backup: true
+        validate: /usr/sbin/sshd -t -f %s
+      become: true
+      register: ssh_hardening_config
+
+    - name: Check the combined configuration before reload
+      ansible.builtin.command: /usr/sbin/sshd -t
+      become: true
+      changed_when: false
+      when: not ansible_check_mode
+
+    - name: Verify effective settings including earlier configuration files
+      ansible.builtin.command: /usr/sbin/sshd -T
+      become: true
+      changed_when: false
+      register: ssh_hardening_effective
+      failed_when: >-
+        ssh_hardening_effective.rc != 0 or
+        not (['permitrootlogin no', 'passwordauthentication no',
+        'kbdinteractiveauthentication no', 'pubkeyauthentication yes']
+        is subset(ssh_hardening_effective.stdout_lines))
+      when: not ansible_check_mode
+
+    - name: Reload SSH without interrupting existing sessions
+      ansible.builtin.systemd_service:
+        name: ssh.service
+        state: reloaded
+      become: true
+      when: ssh_hardening_config.changed and not ansible_check_mode
+
+    - name: Verify the live server offers only public keys to the second machine
+      ansible.builtin.include_tasks: probe.yml
+      vars:
+        ssh_hardening_verify_policy: true
+      when: not ansible_check_mode
+
+  rescue:
+    - name: Restore the previous policy after a failed change
+      when: ssh_hardening_config is changed and not ansible_check_mode
+      become: true
+      block:
+        - name: Restore the previous drop-in
+          ansible.builtin.copy:
+            remote_src: true
+            src: "{{ ssh_hardening_config.backup_file }}"
+            dest: "{{ ssh_hardening_path }}"
+            mode: preserve
+          when: ssh_hardening_config.backup_file is defined
+
+        - name: Remove a newly created drop-in
+          ansible.builtin.file:
+            path: "{{ ssh_hardening_path }}"
+            state: absent
+          when: ssh_hardening_config.backup_file is not defined
+
+        - name: Validate the restored configuration
+          ansible.builtin.command: /usr/sbin/sshd -t
+          changed_when: false
+
+        - name: Reload the previous configuration
+          ansible.builtin.systemd_service:
+            name: ssh.service
+            state: reloaded
+
+    - name: Report unsuccessful SSH hardening
+      ansible.builtin.fail:
+        msg: SSH hardening failed. Check the failed task and verify access from the local console.

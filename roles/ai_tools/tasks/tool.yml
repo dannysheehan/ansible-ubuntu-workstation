@@ -1,0 +1,45 @@
+---
+- name: "Inspect the noninteractive PATH for {{ ai_tools_name }}"
+  ansible.builtin.command:
+    argv: [which, -a, "{{ ai_tools_name }}"]
+  environment: "{{ ai_tools_env }}"
+  register: ai_tools_paths
+  check_mode: false
+  changed_when: false
+  failed_when: ai_tools_paths.rc not in [0, 1]
+
+- name: "Read the installed version of {{ ai_tools_name }}"
+  ansible.builtin.command:
+    argv: ["{{ ai_tools_paths.stdout_lines[0] }}", --version]
+  # Copilot's --no-auto-update also hides the active cached CLI. CI preserves it.
+  environment: "{{ ai_tools_env | combine({'CI': '1', 'DISABLE_AUTOUPDATER': '1'}) }}"
+  register: ai_tools_current
+  when: ai_tools_paths.rc == 0
+  check_mode: false
+  changed_when: false
+
+- name: Reject an unrecognized OpenCode major instead of silently replacing it
+  ansible.builtin.assert:
+    that: ai_tools_current.stdout is match("^(opencode v)?[12][.]")
+    fail_msg: Review the existing OpenCode installation before migrating.
+  when: ai_tools_name == 'opencode' and ai_tools_paths.rc == 0 and not ai_tools_audit_only | bool
+
+- name: "Report paths and version for {{ ai_tools_name }}"
+  ansible.builtin.debug:
+    msg:
+      paths: "{{ ai_tools_paths.stdout_lines }}"
+      version: "{{ (ai_tools_current.stdout_lines | default([]) | first) | default('absent') }}"
+      install_pending: "{{ ai_tools_pending }}"
+  changed_when: ansible_check_mode and ai_tools_pending and not ai_tools_audit_only | bool
+
+- name: Require explicit approval to migrate an existing native OpenCode V1
+  ansible.builtin.assert:
+    that: ai_tools_allow_opencode_migration | bool
+    fail_msg: Close OpenCode, review V1 settings and pass -e ai_tools_allow_opencode_migration=true to ai-install.
+  when:
+    - ai_tools_name == 'opencode' and ai_tools_paths.rc == 0 and ai_tools_pending
+    - not ansible_check_mode and not ai_tools_audit_only | bool
+
+- name: "Provision the selected native CLI {{ ai_tools_name }}"
+  ansible.builtin.include_tasks: install.yml
+  when: ai_tools_pending and not ansible_check_mode and not ai_tools_audit_only | bool

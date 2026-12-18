@@ -1,0 +1,9 @@
+---
+profile: production
+
+exclude_paths:
+  - .venv/
+  - vagrant/
+
+skip_list:
+  - yaml[truthy]

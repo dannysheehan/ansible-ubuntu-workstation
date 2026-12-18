@@ -1,0 +1,21 @@
+---
+- name: Add Google Chrome apt repository key
+  ansible.builtin.get_url:
+    url: https://dl.google.com/linux/linux_signing_key.pub
+    dest: /usr/share/keyrings/googlechrome-keyring.asc
+    mode: "0644"
+    force: false
+  become: true
+
+- name: Add Google Chrome repository
+  ansible.builtin.deb822_repository:
+    name: google-chrome
+    types: deb
+    uris: http://dl.google.com/linux/chrome/deb/
+    suites: stable
+    components: main
+    architectures: amd64
+    signed_by: /usr/share/keyrings/googlechrome-keyring.asc
+    state: present
+  become: true
+  notify: Update apt cache

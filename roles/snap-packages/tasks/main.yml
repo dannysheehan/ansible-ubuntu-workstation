@@ -1,0 +1,42 @@
+---
+- name: Select enabled Snap packages
+  ansible.builtin.set_fact:
+    snap_selected_packages: >-
+      {{ (snap_packages | selectattr('enabled', 'undefined') | list) +
+         (snap_packages | selectattr('enabled', 'defined') | selectattr('enabled') | list) }}
+
+- name: Install snapd for package management
+  ansible.builtin.apt:
+    name: snapd
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  become: true
+  when: snap_selected_packages | length > 0
+
+- name: Inspect snap availability for check mode
+  ansible.builtin.stat:
+    path: /usr/bin/snap
+  register: snap_command
+  when: snap_selected_packages | length > 0
+
+- name: Install Snap packages
+  community.general.snap:
+    name: "{{ item.name }}"
+    channel: "{{ item.channel | default('latest/stable') }}"
+    classic: "{{ item.classic | default(false) }}"
+    state: present
+  loop: "{{ snap_selected_packages }}"
+  loop_control:
+    label: "{{ item.name }}"
+  become: true
+  when: not ansible_check_mode or snap_command.stat.exists
+
+- name: Report Snap installations pending snapd
+  ansible.builtin.debug:
+    msg: "Would install {{ item.name }} from {{ item.channel | default('latest/stable') }} after snapd is installed."
+  loop: "{{ snap_selected_packages }}"
+  loop_control:
+    label: "{{ item.name }}"
+  changed_when: true
+  when: ansible_check_mode and not snap_command.stat.exists

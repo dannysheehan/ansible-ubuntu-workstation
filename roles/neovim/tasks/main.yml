@@ -1,0 +1,92 @@
+---
+- name: Validate Neovim installation settings
+  ansible.builtin.assert:
+    that:
+      - ansible_system == 'Linux'
+      - neovim_install_method in ['snap', 'release']
+      - neovim_release_version == 'latest' or neovim_release_version is match('^v[0-9]+\.[0-9]+\.[0-9]+$')
+    fail_msg: Use snap for automatically refreshed stable packages, or release for official archives (latest or a stable vX.Y.Z tag).
+
+- name: Install Neovim from an official release when Snap is not used
+  ansible.builtin.include_tasks: release.yml
+  args:
+    apply:
+      become: "{{ neovim_become }}"
+  when: neovim_install_method == 'release'
+
+- name: Identify selected Neovim executable
+  ansible.builtin.set_fact:
+    neovim_binary: "{{ neovim_executables[neovim_install_method] }}"
+
+- name: Verify the editor and its packaged runtime
+  ansible.builtin.command:
+    argv:
+      - "{{ neovim_binary }}"
+      - --headless
+      - -u
+      - NONE
+      - -i
+      - NONE
+      - '+lua assert(vim.fn.has("nvim-0.11.2") == 1); assert(vim.fn.filereadable(vim.env.VIMRUNTIME .. "/doc/help.txt") == 1)'
+      - +qa
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: Ensure the editor wrapper directory exists
+  ansible.builtin.file:
+    path: "{{ neovim_editor_wrapper | dirname }}"
+    state: directory
+    mode: "0755"
+  become: "{{ neovim_become }}"
+  when: neovim_set_default_editor | bool
+
+- name: Create an editor wrapper with an explicit Neovim invocation
+  ansible.builtin.copy:
+    dest: "{{ neovim_editor_wrapper }}"
+    content: |
+      #!/bin/sh
+      # Keep Snap's executable name intact when invoked through /usr/bin/editor.
+      exec {{ neovim_binary | quote }} "$@"
+    mode: "0755"
+  become: "{{ neovim_become }}"
+  when: neovim_set_default_editor | bool
+
+- name: Inspect the editor wrapper for check mode
+  ansible.builtin.stat:
+    path: "{{ neovim_editor_wrapper }}"
+  register: neovim_wrapper_stat
+  when: neovim_set_default_editor | bool
+
+- name: Select Neovim as Ubuntu's default editor
+  community.general.alternatives:
+    name: editor
+    link: /usr/bin/editor
+    path: "{{ neovim_editor_wrapper }}"
+    priority: 60
+    state: selected
+  become: "{{ neovim_become }}"
+  when:
+    - neovim_set_default_editor | bool
+    - neovim_manage_alternatives | bool
+    - not ansible_check_mode or neovim_wrapper_stat.stat.exists
+
+- name: Configure the workstation user's sensible-editor preference
+  ansible.builtin.copy:
+    dest: "{{ neovim_user_home }}/.selected_editor"
+    content: |
+      # Managed by Ansible: Ubuntu DevOps Workstations
+      SELECTED_EDITOR="{{ neovim_editor_wrapper }}"
+    mode: "0644"
+  become: "{{ neovim_become }}"
+  become_user: "{{ neovim_user_name }}"
+  when: neovim_set_default_editor | bool
+
+- name: Report default editor selection in check mode
+  ansible.builtin.debug:
+    msg: "An apply will select {{ neovim_editor_wrapper }} as the editor alternative after validating the installation."
+  changed_when: true
+  when:
+    - neovim_set_default_editor | bool
+    - neovim_manage_alternatives | bool
+    - ansible_check_mode
+    - not neovim_wrapper_stat.stat.exists

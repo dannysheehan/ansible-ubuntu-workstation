@@ -1,0 +1,24 @@
+---
+- name: Download Warp signing key
+  ansible.builtin.get_url:
+    url: https://releases.warp.dev/linux/keys/warp.asc
+    dest: /usr/share/keyrings/warpdotdev.asc
+    mode: "0644"
+    force: false
+  become: true
+
+- name: Add Warp Terminal repository
+  vars:
+    warp_distribution_release: "{{ ansible_distribution_release | lower }}"
+  ansible.builtin.deb822_repository:
+    name: warpdotdev
+    types: deb
+    uris: https://releases.warp.dev/linux/deb
+    suites: stable
+    components: main
+    architectures: amd64
+    signed_by: /usr/share/keyrings/warpdotdev.asc
+    allow_insecure: "{{ warp_distribution_release in (apt_repositories_warp_allow_insecure_releases | default([])) }}"
+    state: present
+  become: true
+  notify: Update apt cache

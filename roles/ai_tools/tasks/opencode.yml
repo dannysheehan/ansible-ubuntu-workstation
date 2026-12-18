@@ -1,0 +1,82 @@
+---
+- name: Detect AVX2 on Intel hosts like the upstream installer
+  ansible.builtin.command:
+    argv: "{{ ['/usr/sbin/sysctl', '-n', 'hw.optional.avx2_0'] if ansible_facts.system == 'Darwin' else ['grep', '-qwi', 'avx2', '/proc/cpuinfo'] }}"
+  register: ai_tools_avx
+  when: ansible_facts.architecture == 'x86_64'
+  changed_when: false
+  failed_when: false
+
+- name: Fetch the upstream platform package with pinned integrity
+  vars:
+    ai_tools_baseline: "{{ ai_tools_avx.rc | default(1) != 0 or (ansible_facts.system == 'Darwin' and ai_tools_avx.stdout | default('') != '1') }}"
+    ai_tools_cpu: "{{ ('x64-baseline' if ai_tools_baseline else 'x64') if ansible_facts.architecture == 'x86_64' else 'arm64' }}"
+    ai_tools_target: "{{ ansible_facts.system | lower }}-{{ ai_tools_cpu }}"
+    ai_tools_package: "cli-{{ ai_tools_target }}"
+  ansible.builtin.get_url:
+    url: "https://registry.npmjs.org/@opencode/{{ ai_tools_package }}/-/{{ ai_tools_package }}-{{ ai_tools_opencode_version }}.tgz"
+    checksum: "sha512:{{ ai_tools_archives[ai_tools_target] }}"
+    dest: "{{ ai_tools_stage.path }}/opencode.tgz"
+    mode: "0600"
+    timeout: 120
+
+- name: Extract only the verified CLI
+  ansible.builtin.command:
+    argv: [tar, -xzf, opencode.tgz, package/bin/opencode]
+    chdir: "{{ ai_tools_stage.path }}"
+  changed_when: true
+
+- name: Verify the staged V2 binary before replacing anything
+  ansible.builtin.command:
+    argv: ["{{ ai_tools_stage.path }}/package/bin/opencode", --version]
+  environment:
+    HOME: "{{ ai_tools_stage.path }}"
+  register: ai_tools_v2
+  changed_when: false
+  failed_when: ai_tools_v2.rc != 0 or ai_tools_opencode_version not in ai_tools_v2.stdout
+
+- name: Preserve native V1 files outside managed configuration
+  ansible.builtin.shell: |
+    set -eu
+    umask 077
+    backup=$(mktemp -d "$HOME/.opencode-v1.XXXXXXXX")
+    for item in .opencode .config/opencode .local/share/opencode .local/state/opencode; do
+      if [ -d "$HOME/$item" ]; then
+        mkdir -p "$backup/$(dirname "$item")"
+        cp -Rp "$HOME/$item" "$backup/$item"
+      fi
+    done
+    printf '%s\n' "$backup"
+  when: ai_tools_paths.rc == 0
+  register: ai_tools_backup
+  changed_when: true
+
+- name: Report the private rollback directory
+  ansible.builtin.debug:
+    msg: "{{ ai_tools_backup.stdout }}"
+  when: ai_tools_paths.rc == 0
+
+- name: Stage the native installation without modifying shell startup
+  ansible.builtin.command:
+    argv:
+      - /bin/bash
+      - "{{ ai_tools_stage.path }}/install.sh"
+      - --binary
+      - "{{ ai_tools_stage.path }}/package/bin/opencode"
+      - --no-modify-path
+  environment:
+    HOME: "{{ ai_tools_stage.path }}"
+  changed_when: true
+
+- name: Create the native OpenCode bin directory
+  ansible.builtin.file:
+    path: "{{ ai_tools_home }}/.opencode/bin"
+    state: directory
+    mode: "0755"
+
+- name: Publish the staged executable atomically
+  ansible.builtin.copy:
+    remote_src: true
+    src: "{{ ai_tools_stage.path }}/.opencode/bin/opencode"
+    dest: "{{ ai_tools_bin }}"
+    mode: "0755"

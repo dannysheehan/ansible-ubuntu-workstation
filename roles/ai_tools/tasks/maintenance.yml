@@ -1,0 +1,25 @@
+---
+# Script runs on the selected workstation. Check mode must still read versions,
+# so always pass a read-only action to the helper during an upgrade preview.
+- name: Check AI releases or run explicitly requested updates
+  ansible.builtin.script:
+    cmd: maintain.py
+    executable: "{{ ansible_facts.python.executable }}"
+  environment: >-
+    {{ ai_tools_env | combine({
+      'CI': '1',
+      'DISABLE_AUTOUPDATER': '1',
+      'AI_ACTION': ('preview' if ai_tools_action == 'upgrade' and (ansible_check_mode or ai_tools_audit_only | bool) else ai_tools_action),
+      'AI_SELECTION': ai_tools_selected | unique | to_json,
+      'AI_POLICY': ai_tools_default_policy | combine(ai_tools_update_policy) | to_json,
+      'AI_HERMES_APPROVED': ai_tools_allow_hermes_update | bool | to_json
+    }) }}
+  check_mode: false
+  register: ai_tools_result
+  changed_when: >-
+    'UPDATED ' in (ai_tools_result.stdout | default('')) or
+    'WOULD UPDATE ' in (ai_tools_result.stdout | default(''))
+
+- name: Report maintenance results
+  ansible.builtin.debug:
+    msg: "{{ ai_tools_result.stdout_lines }}"

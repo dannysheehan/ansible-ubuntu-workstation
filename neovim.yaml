@@ -1,0 +1,14 @@
+---
+- name: Install and maintain the workstation editor
+  hosts: all
+  gather_facts: true
+  roles:
+    - role: snap-packages
+      snap_packages: "{{ cli_snap_packages | selectattr('name', 'equalto', 'nvim') | list }}"
+      when:
+        - workstation_install_snaps | bool
+        - neovim_enabled | bool
+        - neovim_install_method == 'snap'
+
+    - role: neovim
+      when: neovim_enabled | bool

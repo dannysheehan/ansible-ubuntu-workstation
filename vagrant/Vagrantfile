@@ -1,0 +1,119 @@
+# -*- mode: ruby -*-
+# vi: set ft=ruby :
+
+Vagrant.configure("2") do |config|
+  vagrant_targets = {
+    "ubuntu-24.04" => {
+      box: "cloud-image/ubuntu-24.04",
+      hostname: "ubuntu-2404-devops-workstation-test",
+      gui_overlay: false,
+      gui_packages: [],
+      graphics_type: "vnc",
+      memory: "4096"
+    },
+    "ubuntu-24.04-desktop" => {
+      box: "cloud-image/ubuntu-24.04",
+      hostname: "ubuntu-2404-desktop-devops-workstation-test",
+      gui_overlay: true,
+      gui_packages: ["ubuntu-desktop-minimal"],
+      graphics_type: "spice",
+      memory: "8192"
+    },
+    "ubuntu-26.04-desktop" => {
+      box: "cloud-image/ubuntu-26.04",
+      hostname: "ubuntu-2604-desktop-devops-workstation-test",
+      gui_overlay: true,
+      gui_packages: ["ubuntu-desktop-minimal"],
+      graphics_type: "spice",
+      memory: "8192"
+    }
+  }
+
+  vagrant_target = ENV.fetch("VAGRANT_TARGET", "ubuntu-24.04")
+  target_config = vagrant_targets[vagrant_target]
+
+  unless target_config
+    raise "Unknown VAGRANT_TARGET=#{vagrant_target.inspect}. Valid targets: #{vagrant_targets.keys.join(', ')}"
+  end
+
+  config.vm.define vagrant_target, primary: true do |machine|
+    machine.vm.box = ENV.fetch("VAGRANT_BOX", target_config[:box])
+    machine.vm.hostname = target_config[:hostname]
+    machine.vm.synced_folder ".", "/vagrant", disabled: true
+
+    machine.vm.provider :libvirt do |libvirt|
+      libvirt.cpus = ENV.fetch("VAGRANT_CPUS", "2").to_i
+      libvirt.memory = ENV.fetch("VAGRANT_MEMORY", target_config[:memory]).to_i
+      libvirt.machine_virtual_size = ENV.fetch("VAGRANT_DISK_GB", "40").to_i
+      libvirt.graphics_type = ENV.fetch("VAGRANT_GRAPHICS_TYPE", target_config[:graphics_type])
+      libvirt.nested = true
+    end
+
+    machine.vm.provider :virtualbox do |virtualbox|
+      virtualbox.cpus = ENV.fetch("VAGRANT_CPUS", "2").to_i
+      virtualbox.memory = ENV.fetch("VAGRANT_MEMORY", target_config[:memory]).to_i
+    end
+
+    machine.vm.provision "shell", inline: <<-SHELL
+      set -eu
+      export DEBIAN_FRONTEND=noninteractive
+      apt-get update
+      apt-get install -y python3 sudo
+
+      # Desktop targets start from the same cloud boxes as server targets and
+      # add the smallest practical Ubuntu GUI overlay for role testing.
+      if [ "#{target_config[:gui_overlay]}" = "true" ]; then
+        cleanup_desktop_bootstrap() {
+          rm -f /usr/sbin/policy-rc.d
+          if [ -n "${systemd_holds:-}" ]; then
+            apt-mark unhold $systemd_holds
+          fi
+        }
+
+        systemd_holds=""
+        if [ "#{vagrant_target}" = "ubuntu-24.04-desktop" ]; then
+          systemd_hold_candidates="systemd systemd-sysv systemd-timesyncd libsystemd0 libsystemd-shared libpam-systemd udev libudev1"
+          systemd_holds="$(dpkg-query -W -f='${binary:Package}\n' $systemd_hold_candidates 2>/dev/null | tr '\n' ' ' || true)"
+          if [ -n "$systemd_holds" ]; then
+            apt-mark hold $systemd_holds
+          fi
+        fi
+
+        # Keep Vagrant's DHCP interface under systemd-networkd. The desktop
+        # overlay brings in NetworkManager, which can otherwise take over the
+        # NIC from a cloud image while Vagrant is still connected over SSH.
+        cat >/etc/netplan/99-vagrant-networkd.yaml <<'NETPLAN'
+network:
+  version: 2
+  renderer: networkd
+NETPLAN
+        netplan generate
+
+        # Ubuntu 24.04 desktop packages can start or restart services while
+        # Vagrant is still provisioning over SSH. Defer service actions during
+        # the APT transaction, then enable the graphical stack explicitly below.
+        cat >/usr/sbin/policy-rc.d <<'POLICY'
+#!/bin/sh
+exit 101
+POLICY
+        chmod 755 /usr/sbin/policy-rc.d
+        trap cleanup_desktop_bootstrap EXIT
+        apt-get install -y #{target_config[:gui_packages].join(" ")}
+        cleanup_desktop_bootstrap
+        trap - EXIT
+
+        systemctl disable --now NetworkManager.service NetworkManager-wait-online.service || true
+        systemctl enable --now systemd-networkd.service systemd-resolved.service
+
+        # Cloud-image boxes ship the vagrant user as SSH-key-only with a locked
+        # password, so GDM rejects every password. Set a fresh hash and clear
+        # the lock so vagrant/vagrant works at the graphical greeter. Both lines
+        # are idempotent, so `vagrant provision` fixes an already-created VM too.
+        echo "vagrant:vagrant" | chpasswd
+        passwd -u vagrant || true
+        systemctl set-default graphical.target
+        systemctl enable --now gdm3.service
+      fi
+    SHELL
+  end
+end

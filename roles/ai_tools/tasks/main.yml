@@ -1,0 +1,30 @@
+---
+- name: Require a supported desktop user and known tools
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.user_uid | int != 0
+      - ansible_facts.system in ['Linux', 'Darwin']
+      - ansible_facts.architecture in ['arm64', 'aarch64', 'x86_64']
+      - ai_tools_action in ['install', 'outdated', 'verify', 'upgrade']
+      - ai_tools_update_policy is mapping
+      - ai_tools_update_policy.keys() | difference(ai_tools_default_policy.keys()) | length == 0
+      - ai_tools_selected is sequence and ai_tools_selected is not string
+      - ai_tools_selected | difference(ai_tools_catalog.keys() | list) | length == 0
+    fail_msg: Run as the desktop user without sudo and select tools from the catalog.
+
+- name: Run AI maintenance independently of installation
+  ansible.builtin.include_tasks: maintenance.yml
+  when: ai_tools_action != 'install'
+
+- name: Inspect and provision the selected assistants
+  ansible.builtin.include_tasks: tool.yml
+  when: ai_tools_action == 'install'
+  loop: "{{ ai_tools_selected | unique }}"
+  loop_control:
+    loop_var: ai_tools_name
+  vars:
+    ai_tools_pending: >-
+      {{ ai_tools_paths.rc == 1 or (ai_tools_name == "opencode" and
+         ai_tools_current.stdout is match("^(opencode v)?1[.]")) }}
+    ai_tools_spec: "{{ ai_tools_catalog[ai_tools_name] }}"
+    ai_tools_bin: "{{ ai_tools_home }}/{{ '.opencode' if ai_tools_name == 'opencode' else '.local' }}/bin/{{ ai_tools_name }}"

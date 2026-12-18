@@ -1,0 +1,49 @@
+---
+- name: Verify the managed Neovim editor
+  hosts: all
+  gather_facts: true
+  vars_files:
+    - ../roles/neovim/defaults/main.yml
+    - ../group_vars/all.yml
+  tasks:
+    - name: Inspect the default editor executable
+      ansible.builtin.command: /usr/bin/editor --version
+      register: neovim_smoke_version
+      changed_when: false
+
+    - name: Require Neovim as the default editor
+      ansible.builtin.assert:
+        that: neovim_smoke_version.stdout is search('NVIM v')
+
+    - name: Check the full runtime through the default editor wrapper
+      ansible.builtin.command:
+        argv:
+          - "{{ neovim_editor_wrapper }}"
+          - --headless
+          - -u
+          - NONE
+          - -i
+          - NONE
+          - '+lua assert(vim.fn.has("nvim-0.11.2") == 1); assert(vim.fn.filereadable(vim.env.VIMRUNTIME .. "/doc/help.txt") == 1)'
+          - +qa
+      changed_when: false
+
+    - name: Read the user's default editor preference
+      ansible.builtin.slurp:
+        src: "{{ neovim_user_home }}/.selected_editor"
+      register: neovim_smoke_preference
+
+    - name: Require the managed user editor preference
+      ansible.builtin.assert:
+        that: neovim_editor_wrapper in neovim_smoke_preference.content | b64decode
+
+    - name: Read the Neovim Snap tracking channel
+      ansible.builtin.command: snap list nvim
+      register: neovim_smoke_snap
+      changed_when: false
+      when: neovim_install_method == 'snap'
+
+    - name: Require stable Snap updates
+      ansible.builtin.assert:
+        that: neovim_smoke_snap.stdout is search('latest/stable')
+      when: neovim_install_method == 'snap'
