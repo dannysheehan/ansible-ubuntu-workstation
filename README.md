@@ -8,7 +8,7 @@ A private dotfiles repository and GitHub account are optional.
 ## Start here
 
 | Situation | Guide |
-|---|---|
+| --- | --- |
 | Ubuntu on this computer | Quick start below |
 | Remote Linux desktop or server | [SSH bootstrap](docs/bootstrap.md) and [environment selection](docs/reference.md#provisioning-desktops-over-ssh) |
 | Windows with Ubuntu WSL | [WSL setup](docs/wsl.md) |

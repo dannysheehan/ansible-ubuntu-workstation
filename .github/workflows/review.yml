@@ -1,0 +1,47 @@
+---
+name: Pull request checks
+"on": pull_request
+permissions:
+  contents: read
+concurrency:
+  group: review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  review:
+    name: Dependency review
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: moderate
+  controller:
+    name: Controller tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Install test dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y zsh
+          python -m venv .venv
+          .venv/bin/python -m pip install -r requirements.txt
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: Validate playbooks and test isolated homes
+        run: |
+          ansible-galaxy collection install -r requirements.yaml
+          ansible-playbook -i inventory/examples/remote.ini --syntax-check playbook.yaml
+          ansible-playbook -i inventory/examples/remote.ini --syntax-check developer-identity.yml
+          python tests/identity.py
+          python roles/ai_tools/tests/test_maintenance.py
+          python roles/ai_tools/tests/smoke.py
+          sh tests/ssh-hardening.sh

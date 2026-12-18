@@ -21,9 +21,10 @@ permissions:
 
 jobs:
   test:
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: python3 roles/ai_tools/tests/test_maintenance.py
@@ -35,6 +36,7 @@ jobs:
         run: /usr/bin/python3 roles/ai_tools/tests/check_installers.py
 
   refresh:
+    timeout-minutes: 10
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.tool && inputs.digest
     needs: test
     runs-on: ubuntu-latest
@@ -42,7 +44,7 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: /usr/bin/python3 -c 'import yaml' || sudo apt-get install -y python3-yaml
       - name: Confirm the reviewed digest still matches
         env:
