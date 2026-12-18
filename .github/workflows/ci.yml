@@ -35,6 +35,7 @@ jobs:
           ENABLE_GITHUB_ACTIONS_STEP_SUMMARY: true
           DISABLE_ERRORS: false
           MULTI_STATUS: false
+          ENABLE_GITHUB_PULL_REQUEST_SUMMARY_COMMENT: false
           VALIDATE_ALL_CODEBASE: false  # Only validate changed files on PR
           # VALIDATE_YAML: false
           # VALIDATE_ANSIBLE: false
