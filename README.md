@@ -11,14 +11,17 @@ A private dotfiles repository and GitHub account are optional.
 | --- | --- |
 | Ubuntu on this computer | Quick start below |
 | Remote Linux desktop or server | [SSH bootstrap](docs/bootstrap.md) and [environment selection](docs/reference.md#provisioning-desktops-over-ssh) |
-| Windows with Ubuntu WSL | [WSL setup](docs/wsl.md) |
+| Windows with Ubuntu WSL | [Local install from scratch](docs/wsl.md#local-install-from-a-fresh-distribution) or [remote access](docs/wsl.md#windows-prerequisites-for-remote-use) |
 | Test without provisioning your computer | [Disposable Vagrant machines](docs/reference.md#vagrant-testing) |
 
 ## Quick start
 
+On a new WSL distribution, start with the [WSL walkthrough](docs/wsl.md).
+It covers prerequisites, a local inventory, the first preview and the Zsh login.
+
 The controller needs Python 3.12+, venv, [uv](https://docs.astral.sh/uv/),
 Make and Git. The Ubuntu target needs Python 3, python3-apt and a sudo-capable
-user. For local provisioning they are the same machine. From the repo root run
+user. The default release assets require x86-64. For local provisioning they are the same machine. From the repo root run
 
 ```sh
 make setup

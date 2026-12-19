@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Document a local Ubuntu 26.04 WSL installation with an optional CLI profile.
+- Install `python3-debian` before adding vendor repositories. On a fresh
+  preview, report checks that depend on the missing module or new APT indexes.
+- Read target facts explicitly, preserve existing user bin permissions and
+  avoid reporting installed uv tools as changed. Make filters the specific
+  Ansible DSA import warning unless `PYTHONWARNINGS` is already set.
+
 - Add a controller and workstation bootstrap guide, example inventories and
   explicit inventory selection with `target-ping`, `target-check` and `target-apply`.
 - Add local interactive GitHub key setup and an optional Ansible identity audit.
