@@ -44,6 +44,8 @@ jobs:
           ANSIBLE_INJECT_FACT_VARS=False ansible-playbook -i localhost, -c local --check tests/wsl-preview.yml
           python tests/identity.py
           python tests/cluster-clients.py
+          ansible-playbook -i localhost, -c local tests/workstation-tools.yml
+          ansible-playbook -i inventory/examples/remote.ini --syntax-check workstation-tools.yml
           ansible-playbook -i localhost, -c local tests/cluster-selection.yml
           ansible-playbook -i inventory/examples/remote.ini --syntax-check cluster-tools.yml
           python roles/ai_tools/tests/test_maintenance.py

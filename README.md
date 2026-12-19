@@ -1,5 +1,7 @@
 # Ubuntu DevOps Workstations
 
+See [optional CLI, Git, security, IaC, networking and container tools](docs/workstation-tools.md) for per-host profiles, prerequisites and upgrades.
+
 Use Ansible to provision Ubuntu desktops, headless systems or Ubuntu under
 WSL. The baseline includes Zsh, Git tooling, Neovim, chezmoi, Terraform, Vault,
 Trivy and Helm. Review the [package lists](group_vars/all.yml) before applying.

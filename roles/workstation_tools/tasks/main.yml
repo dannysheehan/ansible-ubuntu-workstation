@@ -1,0 +1,91 @@
+---
+- name: Reject misspelled profiles before making changes
+  ansible.builtin.assert:
+    that:
+      - workstation_tools_groups is sequence and workstation_tools_groups is not string and workstation_tools_groups is not mapping
+      - workstation_tools_groups | difference(workstation_tools_catalog.keys() | list) | length == 0
+      - ansible_facts.user_uid | int != 0
+
+- name: Show selected native packages
+  ansible.builtin.debug:
+    var: workstation_tools_packages
+
+- name: Validate Linux release selection
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.system == 'Linux'
+      - not workstation_tools_binaries or ansible_facts.architecture == 'x86_64'
+      - workstation_tools_binaries | difference(workstation_tools_assets.keys() | list) | length == 0
+
+- name: Verify Windows Docker Desktop integration without starting a daemon
+  ansible.builtin.command:
+    argv: "{{ item }}"
+  loop:
+    - [docker, version]
+    - [docker, compose, version]
+    - [docker, buildx, version]
+  changed_when: false
+  check_mode: false
+  when: "'containers' in workstation_tools_groups and workstation_tools_verify_desktop | bool"
+
+- name: Install selected distro and configured vendor packages without starting services
+  ansible.builtin.apt:
+    name: "{{ workstation_tools_packages }}"
+    state: "{{ 'latest' if workstation_tools_upgrade | bool else 'present' }}"
+    install_recommends: false
+    policy_rc_d: "{{ omit if ansible_check_mode else 101 }}"
+  become: "{{ not ansible_check_mode }}"
+  tags: [system-packages]
+  when:
+    - workstation_tools_packages | length > 0
+    - not (workstation_defer_vendor_packages | default(false) | bool)
+
+- name: Capture preview before invoking the read-only installer path
+  ansible.builtin.set_fact:
+    workstation_tools_action: "{{ 'preview' if ansible_check_mode else 'apply' }}"
+
+- name: Install verified user releases without replacing external commands
+  ansible.builtin.script:
+    cmd: >-
+      {{ playbook_dir | quote }}/roles/cluster_clients/files/install.py {{ workstation_tools_action }}
+      {{ 'upgrade' if workstation_tools_upgrade | bool else 'present' }} workstation-tools
+    executable: "{{ ansible_facts.python.executable }}"
+  environment:
+    WORKSTATION_ASSETS: "{{ workstation_tools_assets | dict2items | selectattr('key', 'in', workstation_tools_binaries) | items2dict | to_json }}"
+  check_mode: false
+  register: workstation_tools_result
+  changed_when: workstation_tools_result.rc == 0 and (workstation_tools_result.stdout | from_json).changed | length > 0
+  when: workstation_tools_binaries | length > 0
+
+- name: Show requested and existing binaries
+  ansible.builtin.debug:
+    msg: "{{ workstation_tools_result.stdout | from_json }}"
+  when: workstation_tools_binaries | length > 0
+
+- name: Configure opt-in interactive Socket wrappers
+  when: socket_firewall_enabled | bool
+  block:
+    - name: Confirm the pinned Socket executable before enabling aliases
+      ansible.builtin.stat:
+        path: "{{ ansible_facts.user_dir }}/.local/bin/sfw"
+        follow: true
+        checksum_algorithm: sha256
+      register: workstation_tools_sfw
+
+    - name: Refuse to alias an unexpected Socket executable
+      ansible.builtin.assert:
+        that: workstation_tools_sfw.stat.checksum | default('') == workstation_tools_assets.sfw.sha256
+        fail_msg: Inspect existing sfw or use extras-upgrade for a managed pin change.
+      when: not ansible_check_mode
+
+    - name: Create the Socket alias directory
+      ansible.builtin.file:
+        path: "{{ ansible_facts.user_dir }}/.config/socket"
+        state: directory
+        mode: "0700"
+
+    - name: Install aliases for an existing zsh startup hook
+      ansible.builtin.copy:
+        src: socket-aliases.zsh
+        dest: "{{ ansible_facts.user_dir }}/.config/socket/aliases.zsh"
+        mode: "0600"

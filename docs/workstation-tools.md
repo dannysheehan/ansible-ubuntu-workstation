@@ -1,0 +1,59 @@
+# Optional workstation tools
+
+After the base play, choose groups in the target's ignored
+`inventory/private/host_vars/localhost.yml` (use the inventory hostname for SSH).
+All groups default to off. Select just `[git]` for example, or use this full profile.
+
+```yaml
+workstation_tools_groups: [cli, git, security, iac, network, containers]
+socket_firewall_enabled: true
+ai_tools_enabled: true
+ai_tools_selected: [opencode, claude, agy, copilot, grok, hermes]
+```
+
+| Group | What it adds |
+| --- | --- |
+| `cli` | Query JSON and YAML with jq and Mike Farah yq. Search with ripgrep and fd, preview with bat, inspect resources with btop and dust. Use tmux for persistent sessions, direnv for project environments, just for tasks, xh for HTTP, tealdeer for `tldr`, ShellCheck and shfmt for scripts. |
+| `git` | Inspect changes with delta and stage hunks in lazygit. Git settings stay in your dotfiles. |
+| `security` | Scan for secrets with Gitleaks, assess images with Trivy, generate SBOMs with Syft and verify signatures with Cosign. Install pre-commit hooks separately in trusted repositories. |
+| `iac` | Plan with Terraform or OpenTofu, orchestrate with Terragrunt, check modules with TFLint, generate documentation with terraform-docs, build images with Packer and use Vault. Check playbooks with ansible-lint and yamllint. |
+| `network` | Diagnose DNS with dig and doggo, paths with mtr and gping, throughput with iperf3 and traffic with tcpdump. Includes socat, netcat, whois, OpenSSL and grpcurl. |
+| `containers` | Inspect running workloads with lazydocker, layers with Dive and registry images with Skopeo and Crane. Check Dockerfiles with Hadolint. No runtime is installed by this group. |
+
+```sh
+export TARGET=inventory/private/local.ini
+make extras-check
+make extras-install ARGS=-K
+make extras-check
+```
+
+The full play also honors the groups. To update the selected tools explicitly,
+preview with `make extras-upgrade ARGS=--check` and run `make extras-upgrade ARGS=-K`.
+Removing a group stops managing it and leaves installed programs in place.
+Review project files before enabling direnv or hooks.
+
+Socket is a separate opt-in. Source `~/.config/socket/aliases.zsh` from interactive
+zsh if your dotfiles do not already do so. Check `alias npm uv` in a new terminal.
+The aliases cover cargo, pip, pip3, uv, npm and npx. They do not intercept direct
+binary calls, scripts or other shells. Remove the source hook to stop using them.
+
+AI tools have their own lifecycle. Set `AI_INVENTORY="$TARGET"` in the environment
+with `export AI_INVENTORY="$TARGET"`, then use `make ai-check`, `make ai-install`
+and `make ai-verify`. Sign in interactively. The installer leaves the Hermes
+gateway service disabled on fresh installs. Use `make ai-outdated` for update review.
+
+## Ubuntu and WSL
+
+Run the base play first to configure HashiCorp and Trivy sources. The complete
+profile targets x86-64 Ubuntu 26.04. Check package availability on older releases.
+APT changes require sudo. Use `make extras-install ARGS="--skip-tags system-packages"`
+for only the pinned user binaries and Socket aliases. Add `~/.local/bin` to PATH.
+Ubuntu provides `fdfind` and `batcat`. Existing external executables are preserved.
+Check `yq --version` if another yq is on PATH. To refresh user binaries, review
+the URL, archive member and SHA-256 together in `roles/workstation_tools/vars/main.yml`
+and run the explicit upgrade. APT uses the configured package indexes.
+
+For Docker Desktop, enable integration for the distribution in Windows first.
+Set `workstation_tools_verify_desktop: true` with the containers group to check
+Docker server access, Compose and Buildx. The checks use your current Docker context.
+They never install an engine, switch contexts or read kubeconfigs.

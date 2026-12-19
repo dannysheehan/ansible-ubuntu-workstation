@@ -1,0 +1,30 @@
+---
+- name: Exercise group selection without installing software
+  hosts: localhost
+  gather_facts: false
+  vars_files:
+    - ../roles/workstation_tools/defaults/main.yml
+    - ../roles/workstation_tools/vars/main.yml
+  tasks:
+    - name: Default selection does nothing
+      ansible.builtin.assert:
+        that:
+          - workstation_tools_packages == []
+          - not workstation_tools_upgrade
+
+    - name: Git tools stay isolated
+      vars:
+        workstation_tools_groups: [git, git]
+      ansible.builtin.assert:
+        that: workstation_tools_packages == ['git-delta', 'lazygit']
+
+    - name: Select every package without pulling in a runtime
+      vars:
+        workstation_tools_groups: [cli, git, security, iac, network, containers]
+        socket_firewall_enabled: true
+      ansible.builtin.assert:
+        that:
+          - "['skopeo', 'trivy', 'gping', 'lazygit', 'jq', 'yamllint'] | difference(workstation_tools_packages) | length == 0"
+          - "['docker', 'docker.io', 'docker-ce', 'colima', 'podman'] | intersect(workstation_tools_packages) | length == 0"
+          - workstation_tools_binaries | sort == workstation_tools_assets.keys() | list | sort
+        quiet: true

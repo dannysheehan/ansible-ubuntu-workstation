@@ -3,7 +3,7 @@ ai_tools_home: "{{ ansible_facts.user_dir }}"
 ai_tools_catalog:
   opencode:
     url: https://opencode.ai/v2/install
-    checksum: d29b6c2dd5b05c554f9fdf30641f94f5ecdd595ceaafa91b74fa5b352800004a
+    checksum: 63662e2a1afe320ec3eda1a52b3ce9dad20af7fe6eb8a5779da8eb3878298f5e
   claude:
     url: https://claude.ai/install.sh
     checksum: 2c5506d110560bf618bbe88f678f2c2a0047c86a9c6585fc84976120b1de0b44
@@ -20,7 +20,7 @@ ai_tools_catalog:
     checksum: c514f922e7a3d1ad321d394886d8e376fea0e4d1efa3fff745fecd837d88600c
   hermes:
     url: https://hermes-agent.nousresearch.com/install.sh
-    checksum: 834210f073bf44b46d7831cb909287a5582de9dcad322c76e8fd7a70339faa39
+    checksum: 4ce214a9ab9b862c1c950f2fa7fc5cb7d8da4e62fae82e3f775e82ce8ed0265c
     args: [--channel, stable, --non-interactive, --skip-browser, --skip-computer-use, --no-gateway-service]
 
 # npm dist.integrity (SHA-512 in hex) for the native tarballs used by the V2 installer.

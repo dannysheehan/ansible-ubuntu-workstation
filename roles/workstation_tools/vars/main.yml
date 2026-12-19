@@ -1,0 +1,71 @@
+---
+workstation_tools_catalog:
+  cli: [jq, ripgrep, fd-find, bat, btop, tmux, direnv, just, du-dust, xh, tealdeer, shellcheck, shfmt]
+  git: [git-delta, lazygit]
+  security: [pre-commit, cosign, trivy]
+  iac: [packer, terraform, vault, ansible-lint, yamllint]
+  network: [bind9-dnsutils, mtr-tiny, tcpdump, iperf3, socat, netcat-openbsd, whois, openssl, gping]
+  containers: [skopeo]
+
+workstation_tools_releases:
+  cli: [yq]
+  git: []
+  security: [gitleaks, syft]
+  iac: [tofu, tflint, terraform-docs, terragrunt]
+  network: [doggo, grpcurl]
+  containers: [lazydocker, dive, crane, hadolint]
+
+# Release URLs and archive hashes must be reviewed together.
+workstation_tools_assets:
+  dive:
+    url: https://github.com/wagoodman/dive/releases/download/v0.13.1/dive_0.13.1_linux_amd64.tar.gz
+    sha256: 0970549eb4a306f8825a84145a2534153badb4d7dcf3febd1967c706367c3d0e
+    member: dive
+  doggo:
+    url: https://github.com/mr-karan/doggo/releases/download/v1.5.0/doggo-linux-x86_64.tar.gz
+    sha256: 61e05402b9f00b7e9a655f2c2f78b82a9c5d1465c0080e38998110dc75b07614
+    member: doggo
+  gitleaks:
+    url: https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+    sha256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    member: gitleaks
+  crane:
+    url: https://github.com/google/go-containerregistry/releases/download/v0.22.1/go-containerregistry_Linux_x86_64.tar.gz
+    sha256: 0ab7a1d6932a213aed964ce97666c3077fe691c8606413674a8b3e0b9ec4cda0
+    member: crane
+  grpcurl:
+    url: https://github.com/fullstorydev/grpcurl/releases/download/v1.9.4/grpcurl_1.9.4_linux_x86_64.tar.gz
+    sha256: 97e13d58d2733a0e62cd2571d1d5f0c02823f0d25282f08bddedf1ad9c5d1736
+    member: grpcurl
+  hadolint:
+    url: https://github.com/hadolint/hadolint/releases/download/v2.17.0/hadolint-linux-x86_64
+    sha256: f6b18723466c74b16396a3d9a7018a7822592978a7246ddb6f4e2de1357706b3
+  lazydocker:
+    url: https://github.com/jesseduffield/lazydocker/releases/download/v0.25.2/lazydocker_0.25.2_Linux_x86_64.tar.gz
+    sha256: 0d9dbfc26068b218e7ed84b104748cadc6e3cf733c0afd35465306fb39b9523c
+    member: lazydocker
+  tofu:
+    url: https://github.com/opentofu/opentofu/releases/download/v1.13.12/tofu_1.13.12_linux_amd64.tar.gz
+    sha256: febcebe26ebe2929634b30af516666aa37ca41a96d327c05282180e3f135eaa7
+    member: tofu
+  sfw:
+    url: https://github.com/SocketDev/sfw-free/releases/download/v1.16.1/sfw-free-linux-x86_64
+    sha256: 302353af088475ef0aa85afaffe67ef42bd564c437208c92c6a753bc3c4c901d
+  syft:
+    url: https://github.com/anchore/syft/releases/download/v1.58.0/syft_1.58.0_linux_amd64.tar.gz
+    sha256: 8bf6b1b9f1cd0b9eaca595f8f4b45f5d2815850a5b0f78d31fac0023772d24e8
+    member: syft
+  terraform-docs:
+    url: https://github.com/terraform-docs/terraform-docs/releases/download/v0.25.1/terraform-docs-v0.25.1-linux-amd64.tar.gz
+    sha256: 246f1a3211c9dbbed4c4af82b856dbd40acda78816ac8cdb5203c2869b659c76
+    member: terraform-docs
+  terragrunt:
+    url: https://github.com/gruntwork-io/terragrunt/releases/download/v1.2.4/terragrunt_linux_amd64
+    sha256: 333353b0cf5de257062f8794028f6dafe3c321782776b3ae8462954afa740bf7
+  tflint:
+    url: https://github.com/terraform-linters/tflint/releases/download/v0.66.0/tflint_linux_amd64.zip
+    sha256: 22be11cadc25cd02401e94c0ccc91aa63467debb8485c2a755d98f4c0a9d1e2e
+    member: tflint
+  yq:
+    url: https://github.com/mikefarah/yq/releases/download/v4.55.1/yq_linux_amd64
+    sha256: 6e92be74575f4a03255b0aff9f7fcba37071a26c955387d4f62ca21ed4e190e9

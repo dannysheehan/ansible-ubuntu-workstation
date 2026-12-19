@@ -1,4 +1,5 @@
 ---
+socket_firewall_enabled: false
 # Environment detection
 # SSH sessions lack DISPLAY/WAYLAND_DISPLAY; override via inventory/group_vars/desktops.yml
 # or let the playbook promote headless hosts when a display manager is active.
