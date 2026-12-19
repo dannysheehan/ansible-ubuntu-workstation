@@ -46,6 +46,26 @@ esac
             m.maintain(name, action, policy, approved)
         return output.getvalue()
 
+    def test_codex_standalone(self):
+        binary = self.home / ".codex/packages/standalone/releases/test/bin/codex"
+        binary.parent.mkdir(parents=True)
+        binary.write_text("#!/bin/sh\necho codex-cli 0.178.0\n")
+        binary.chmod(0o700)
+        link = self.bin / "codex"
+        link.symlink_to(binary)
+        with patch.object(m, "run", return_value='{"tag_name":"rust-v0.179.0"}'):
+            self.assertEqual(m.latest("codex"), "0.179.0")
+        with patch.object(m, "latest", return_value="0.179.0"):
+            self.assertIn("OK codex", self.invoke("verify", name="codex"))
+            self.assertIn("WOULD UPDATE", self.invoke("preview", name="codex"))
+            self.assertIn("OUTDATED", self.invoke(policy="hold", name="codex"))
+            self.assertEqual(self.invoke(name="codex").strip(), "INSTALL codex 0.179.0")
+            link.unlink()
+            link.symlink_to(self.cli)
+            with patch.object(m, "installed", return_value="0.178.0"):
+                with self.assertRaises(ValueError):
+                    self.invoke(name="codex")
+
     def test_no_writes(self):
         for target, expected in [
             ("1.9.8", "AHEAD"),

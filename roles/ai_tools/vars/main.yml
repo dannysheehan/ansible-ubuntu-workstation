@@ -1,6 +1,10 @@
 ---
 ai_tools_home: "{{ ansible_facts.user_dir }}"
 ai_tools_catalog:
+  codex:
+    url: https://chatgpt.com/codex/install.sh
+    checksum: a1b306ce2341477eb7d1394055936020e2e1e2889ef02381b2265b57b37b991d
+    args: [--release, "{{ ai_tools_codex_release | default('latest') }}"]
   opencode:
     url: https://opencode.ai/v2/install
     checksum: 63662e2a1afe320ec3eda1a52b3ce9dad20af7fe6eb8a5779da8eb3878298f5e
@@ -34,6 +38,7 @@ ai_tools_archives:
   darwin-x64-baseline: 2c95d8c3f46586cfce3235362241c1a77c30fc828a2b3bb1312f47bfdbf3b1c85bb15c6f03f671d64a38851e402bb3104a0c2b5f08efffda2008c990fd979549
 
 ai_tools_default_policy:
+  codex: manual
   opencode: manual
   claude: native
   agy: manual

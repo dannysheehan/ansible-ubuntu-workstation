@@ -33,6 +33,9 @@
         # agy appends PATH to startup files even with --dir. Isolate those edits.
         HOME: "{{ ai_tools_stage.path if ai_tools_name == 'agy' else ai_tools_home }}"
         VERSION: ""
+        CODEX_NON_INTERACTIVE: "1"
+        CODEX_INSTALL_DIR: "{{ ai_tools_home }}/.local/bin"
+        CODEX_HOME: "{{ ai_tools_home }}/.codex"
         GITHUB_TOKEN: ""
       changed_when: true
       when: ai_tools_name != 'opencode'
@@ -42,6 +45,11 @@
         argv: ["{{ ai_tools_bin }}", --version]
       register: ai_tools_installed
       changed_when: false
+
+    - name: Confirm the requested Codex upgrade took effect
+      ansible.builtin.assert:
+        that: ai_tools_installed.stdout | trim == "codex-cli " ~ ai_tools_codex_release
+      when: ai_tools_name == "codex" and ai_tools_codex_release is defined
 
     - name: Display installed version
       ansible.builtin.debug:

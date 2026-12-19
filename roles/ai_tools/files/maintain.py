@@ -15,6 +15,7 @@ from pathlib import Path
 ARCH = "arm64" if platform.machine() in ("arm64", "aarch64") else "amd64"
 SYSTEM = platform.system().lower()
 FEEDS = {
+    "codex": ("https://releases.openai.com/codex/channels/latest", "tag_name"),
     "opencode": ("https://registry.npmjs.org/@opencode%2fcli/latest", "version"),
     "claude": ("https://downloads.claude.ai/claude-code-releases/stable", None),
     "agy": (
@@ -66,7 +67,7 @@ def numbers(value):
 def installed(binary):
     output = run(binary, "--version")
     match = re.match(
-        r"^(?:opencode |Hermes Agent |GitHub Copilot CLI |grok |agy )?(v?\d+\.\d+\.\d+)(?:\.?\s|\.?$)",
+        r"^(?:codex-cli |opencode |Hermes Agent |GitHub Copilot CLI |grok |agy )?(v?\d+\.\d+\.\d+)(?:\.?\s|\.?$)",
         output,
     )
     return version(match[1] if match else "")
@@ -75,7 +76,12 @@ def installed(binary):
 def latest(name):
     url, key = FEEDS[name]
     data = run("/usr/bin/curl", "-qfsSL", "--proto", "=https", "--max-time", "25", url)
-    return version(json.loads(data)[key] if key else data)
+    value = json.loads(data)[key] if key else data
+    if name == "codex":
+        if not value.startswith("rust-v"):
+            raise ValueError("unexpected Codex release tag")
+        value = value[5:]
+    return version(value)
 
 
 def gateway(binary):
@@ -140,7 +146,7 @@ def upgrade(name, binary, current, target):
 
 def maintain(name, action, policy, allow_hermes):
     if policy not in ("native", "manual", "hold") or (
-        policy == "manual" and name not in UPDATERS
+        policy == "manual" and name not in UPDATERS and name != "codex"
     ):
         raise ValueError("unsupported policy")
     binary = shutil.which(name)
@@ -180,6 +186,13 @@ def maintain(name, action, policy, allow_hermes):
             or Path.home().resolve() not in Path(binary).resolve().parents
         ):
             raise ValueError("review external installation before updating")
+        if name == "codex":
+            root = Path.home() / ".codex/packages/standalone/releases"
+            if not expected.is_symlink() or root not in expected.resolve().parents:
+                raise ValueError("review non-standalone Codex before updating")
+            if action == "upgrade":
+                print(f"INSTALL codex {target}")
+                return
         if action == "preview":
             print("WOULD UPDATE " + label)
         elif action == "upgrade":

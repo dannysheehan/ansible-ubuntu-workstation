@@ -8,7 +8,7 @@ All groups default to off. Select just `[git]` for example, or use this full pro
 workstation_tools_groups: [cli, git, security, iac, network, containers]
 socket_firewall_enabled: true
 ai_tools_enabled: true
-ai_tools_selected: [opencode, claude, agy, copilot, grok, hermes]
+ai_tools_selected: [opencode, codex, claude, agy, copilot, grok, hermes]
 ```
 
 | Group | What it adds |
