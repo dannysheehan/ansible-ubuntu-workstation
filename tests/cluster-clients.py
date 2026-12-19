@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import runpy
 import tempfile
+import zipfile
 from unittest.mock import patch
 
 root = Path(__file__).resolve().parents[1]
@@ -45,3 +46,18 @@ with tempfile.TemporaryDirectory() as home, patch.dict(os.environ, {"HOME": home
         assert install(tools, False, True)["changed"] == []
         assert dest.read_bytes() == b"external"
 print("Offline client installer checks passed")
+
+with tempfile.TemporaryDirectory() as home, patch.dict(os.environ, {"HOME": home, "PATH": ""}):
+    archive = io.BytesIO()
+    with zipfile.ZipFile(archive, "w") as bundle:
+        bundle.writestr("fixture", payload)
+        bundle.writestr("../ignored", b"other")
+    data = archive.getvalue()
+    zipped = {"url": "https://example.org/file.zip", "member": "fixture", "sha256": hashlib.sha256(data).hexdigest()}
+    with patch.dict(install.__globals__, urlopen=lambda *a, **kw: Response(data)):
+        for expected in (["fixture"], []):
+            assert install({"fixture": zipped}, False, False, "workstation-tools")["changed"] == expected
+        link = Path(home) / ".local/bin/fixture"
+        assert link.read_bytes() == payload
+        assert link.resolve().is_relative_to(Path(home) / ".local/share/workstation-tools")
+        assert not list(Path(home).rglob("ignored"))

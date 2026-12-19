@@ -71,6 +71,10 @@
       tags: [cli-tools, tools]
       when: not workstation_defer_vendor_packages
 
+    - role: workstation_tools
+      tags: [extras]
+      when: workstation_tools_groups | length > 0 or socket_firewall_enabled | bool
+
     - role: cluster_clients
       tags: [kubernetes, gitops, cilium, argo, cluster-tools, tools]
       when: cluster_requested | length > 0

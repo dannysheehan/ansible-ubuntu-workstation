@@ -154,3 +154,13 @@ cluster-install: require-target ## Install the selected clients without changing
 
 cluster-upgrade: require-target ## Refresh selected managed clients to the reviewed versions
 	$(ANSIBLE_BIN)/ansible-playbook -i "$(TARGET)" cluster-tools.yml $(ARGS) -e cluster_tools_upgrade=true
+
+.PHONY: extras-check extras-install extras-upgrade
+extras-check: require-target ## Preview optional workstation groups
+	$(ANSIBLE_BIN)/ansible-playbook -i "$(TARGET)" workstation-tools.yml --check $(ARGS)
+
+extras-install: require-target ## Install selected workstation groups
+	$(ANSIBLE_BIN)/ansible-playbook -i "$(TARGET)" workstation-tools.yml $(ARGS)
+
+extras-upgrade: require-target ## Refresh only selected workstation groups
+	$(ANSIBLE_BIN)/ansible-playbook -i "$(TARGET)" workstation-tools.yml $(ARGS) -e workstation_tools_upgrade=true

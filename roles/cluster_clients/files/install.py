@@ -9,6 +9,7 @@ import shutil
 import sys
 import tarfile
 import tempfile
+import zipfile
 from urllib.request import urlopen
 
 
@@ -28,7 +29,14 @@ def download(asset, dest):
 
 def unpack(asset, archive, target, name):
     # Read only the expected regular file. Never extract archive paths or links.
-    if "member" in asset:
+    if asset["url"].endswith(".zip"):
+        with zipfile.ZipFile(archive) as bundle:
+            entry = bundle.getinfo(asset["member"])
+            if entry.is_dir() or (entry.external_attr >> 16) & 0o170000 not in (0, 0o100000):
+                raise ValueError("Expected a regular ZIP member")
+            with bundle.open(entry) as source, target.open("xb") as out:
+                shutil.copyfileobj(source, out)
+    elif "member" in asset:
         member = "age/age-keygen" if name == "age-keygen" else asset["member"]
         with tarfile.open(archive, "r:gz") as bundle:
             entry = bundle.getmember(member)
@@ -44,10 +52,10 @@ def unpack(asset, archive, target, name):
     target.chmod(0o755)
 
 
-def install(assets, preview, upgrade):
+def install(assets, preview, upgrade, namespace="cluster-clients"):
     home = Path.home()
     bindir = home / ".local/bin"
-    root = home / ".local/share/cluster-clients"
+    root = home / ".local/share" / namespace
     search = os.pathsep.join([str(bindir), os.environ["PATH"], "/usr/local/bin", "/usr/sbin"])
     result = {"changed": [], "existing": {}}
     for tool, asset in assets.items():
@@ -85,5 +93,7 @@ def install(assets, preview, upgrade):
 
 
 if __name__ == "__main__":
-    print(json.dumps(install(json.loads(os.environ["CLUSTER_ASSETS"]),
-                             sys.argv[1] == "preview", sys.argv[2] == "upgrade")))
+    extras = sys.argv[3:] == ["workstation-tools"]
+    assets = json.loads(os.environ["WORKSTATION_ASSETS" if extras else "CLUSTER_ASSETS"])
+    print(json.dumps(install(assets, sys.argv[1] == "preview", sys.argv[2] == "upgrade",
+                             "workstation-tools" if extras else "cluster-clients")))

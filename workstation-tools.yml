@@ -1,0 +1,7 @@
+---
+- name: Manage optional workstation tools
+  hosts: all
+  become: false
+  gather_subset: ["!all", "!min", platform, python, user]
+  roles:
+    - role: workstation_tools

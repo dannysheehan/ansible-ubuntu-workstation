@@ -1,0 +1,10 @@
+---
+# Select only the workflows this workstation needs.
+workstation_tools_groups: []
+workstation_tools_upgrade: false
+workstation_tools_packages: >-
+  {{ workstation_tools_groups | map('extract', workstation_tools_catalog) | flatten | unique }}
+workstation_tools_verify_desktop: false
+workstation_tools_binaries: >-
+  {{ (workstation_tools_groups | map('extract', workstation_tools_releases) | flatten | unique)
+     + (['sfw'] if socket_firewall_enabled | bool else []) }}
