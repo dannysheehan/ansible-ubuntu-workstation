@@ -8,6 +8,10 @@ ARGS ?=
 export VAGRANT_DEFAULT_PROVIDER ?= libvirt
 export VAGRANT_TARGET
 
+# ansible-core 2.22.1 imports deprecated DSA types even for local connections.
+# Remove when upstream drops the import. An explicit PYTHONWARNINGS takes priority.
+export PYTHONWARNINGS ?= ignore:DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.:UserWarning:ansible._internal._ssh._ssh_agent
+
 help: ## Show available commands
 	@grep -E '^[a-zA-Z0-9_-]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-34s %s\n", $$1, $$2}'
 
