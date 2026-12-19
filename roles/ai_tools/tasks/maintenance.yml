@@ -23,3 +23,16 @@
 - name: Report maintenance results
   ansible.builtin.debug:
     msg: "{{ ai_tools_result.stdout_lines }}"
+
+# Reuse the checksum-verified installer only for the exact stable version selected above.
+- name: Apply an approved Codex upgrade
+  ansible.builtin.include_tasks: install.yml
+  vars:
+    ai_tools_name: codex
+    ai_tools_spec: "{{ ai_tools_catalog.codex }}"
+    ai_tools_bin: "{{ ai_tools_home }}/.local/bin/codex"
+    ai_tools_codex_release: "{{ ai_tools_codex_request.split() | last }}"
+  loop: "{{ ai_tools_result.stdout_lines | select('match', '^INSTALL codex [0-9]+[.][0-9]+[.][0-9]+$') | list }}"
+  loop_control:
+    loop_var: ai_tools_codex_request
+  when: ai_tools_action == 'upgrade' and not ansible_check_mode and not ai_tools_audit_only | bool

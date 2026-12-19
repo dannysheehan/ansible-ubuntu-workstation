@@ -1,6 +1,6 @@
 ---
 # List only the approved assistants for this workstation.
-ai_tools_selected: [opencode, claude, agy, copilot, grok, hermes]
+ai_tools_selected: [opencode, codex, claude, agy, copilot, grok, hermes]
 ai_tools_audit_only: false
 # Installation never implies permission to upgrade.
 ai_tools_action: install

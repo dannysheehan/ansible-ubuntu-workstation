@@ -21,7 +21,7 @@ make ai-install
 make ai-check
 ```
 
-The standalone playbook selects all six tools by default. On a work machine
+The standalone playbook selects all seven tools by default. On a work machine
 set a list in host vars or pass it to every invocation, for example
 
 ```sh
@@ -68,6 +68,7 @@ make ai-upgrade ARGS=--check
 
 | Tool | Default policy | How releases are handled |
 | --- | --- | --- |
+| Codex | manual | Compare the OpenAI stable channel and rerun the verified installer for the selected release. |
 | OpenCode V2 | manual | npm stable, `opencode upgrade <version>` |
 | Claude Code | native | Compare with the stable feed. Leave updates to Claude. |
 | Antigravity | manual | Platform manifest, `agy update` |
@@ -158,3 +159,20 @@ If rollback is needed, exit OpenCode, move the current files to another private
 backup, then copy the corresponding directories from that backup to their
 original paths under your home. Verify `~/.opencode/bin/opencode --version`
 and exclude OpenCode from the next run until the migration issue is resolved.
+
+## Codex on Linux, WSL and macOS
+
+Add `codex` to any explicit `ai_tools_selected` list. The role checks the
+[OpenAI installer](https://developers.openai.com/codex/cli/) against a reviewed
+SHA-256, then runs it noninteractively with a user-local install directory.
+The installer verifies its release archive. WSL uses the Linux executable at
+`~/.local/bin/codex` independently of the Windows app. Run `codex` to sign in.
+
+Existing commands are preserved. Explicit upgrades only target standalone
+symlinks into `~/.codex/packages/standalone/releases`. Use the original package
+manager for other installations. Setting `ai_tools_update_policy: {codex: hold}`
+prevents Ansible upgrades. Vendor background updates are separate.
+
+Share reviewed instructions in `~/.codex/AGENTS.md` and individual skills in
+`~/.agents/skills`. Keep Codex sign-in, project trust, history and local settings
+on each device.
