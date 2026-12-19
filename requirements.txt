@@ -1,3 +1,5 @@
-ansible-core>=2.16
+# Ansible 2.22 requires Python 3.13+. Keep Ubuntu 24.04 controllers on 2.21.
+ansible-core>=2.21.7,<2.22 ; python_version < "3.13"
+ansible-core>=2.22.1,<2.23 ; python_version >= "3.13"
 ansible-lint
 yamllint
