@@ -189,3 +189,26 @@ gui_apps_snap_packages:
 # Optional features
 vagrant_workstation_enabled: false
 onepassword_enabled: true
+
+# Helm and Helm Diff remain part of the base DevOps installation.
+kubernetes_tools_enabled: false
+kubernetes_tools_selected: [kubectl, helm, helm-diff, k9s, kubectx, kubens, kustomize, stern, kubeconform]
+
+# Clients only. No controllers, logins, credentials or cluster changes.
+gitops_tools_enabled: false
+gitops_tools_selected: [flux, argocd, sops, age]  # Reconciliation clients and encrypted Git configuration.
+cilium_tools_enabled: false
+cilium_tools_selected: [cilium, hubble]  # CNI diagnostics and flow visibility.
+argo_rollouts_enabled: false  # Also needs kubectl to invoke the plugin.
+argo_workflows_enabled: false  # The argo executable is separate from argocd.
+cluster_tools_upgrade: false
+# A group tag narrows the enabled selection. Unrelated playbook tags retain the default selection.
+cluster_group_tags: "{{ ansible_run_tags | intersect(['kubernetes', 'gitops', 'cilium', 'argo']) }}"
+cluster_enabled_groups: >-
+  {{ (cluster_group_tags or ['kubernetes', 'gitops', 'cilium', 'argo']) | difference(ansible_skip_tags) }}
+cluster_requested: >-
+  {{ ((kubernetes_tools_selected if kubernetes_tools_enabled | bool and 'kubernetes' in cluster_enabled_groups else [])
+      + (gitops_tools_selected if gitops_tools_enabled | bool and 'gitops' in cluster_enabled_groups else [])
+      + (cilium_tools_selected if cilium_tools_enabled | bool and 'cilium' in cluster_enabled_groups else [])
+      + (['kubectl', 'kubectl-argo-rollouts'] if argo_rollouts_enabled | bool and 'argo' in cluster_enabled_groups else [])
+      + (['argo'] if argo_workflows_enabled | bool and 'argo' in cluster_enabled_groups else [])) | unique | list }}

@@ -144,3 +144,13 @@ identity-check: require-target ## Inspect public fingerprint and Git configurati
 .PHONY: target-plan
 target-plan: require-target ## Inspect Ubuntu feature and package selection without sudo
 	$(ANSIBLE_BIN)/ansible-playbook -i "$(TARGET)" workstation-plan.yml --check $(ARGS)
+
+.PHONY: cluster-check cluster-install cluster-upgrade
+cluster-check: require-target ## Preview the selected Kubernetes, GitOps and Cilium clients
+	$(ANSIBLE_BIN)/ansible-playbook -i "$(TARGET)" cluster-tools.yml --check $(ARGS)
+
+cluster-install: require-target ## Install the selected clients without changing clusters
+	$(ANSIBLE_BIN)/ansible-playbook -i "$(TARGET)" cluster-tools.yml $(ARGS)
+
+cluster-upgrade: require-target ## Refresh selected managed clients to the reviewed versions
+	$(ANSIBLE_BIN)/ansible-playbook -i "$(TARGET)" cluster-tools.yml $(ARGS) -e cluster_tools_upgrade=true

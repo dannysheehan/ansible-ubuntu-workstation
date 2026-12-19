@@ -1,0 +1,33 @@
+---
+- name: Validate independent client selections offline
+  hosts: localhost
+  gather_facts: false
+  vars_files:
+    - ../group_vars/all.yml
+  tasks:
+    - name: Keep opt-in tools disabled by default
+      ansible.builtin.assert:
+        that: cluster_requested | length == 0
+
+    - name: Support GitOps without a local Kubernetes installation
+      vars:
+        gitops_tools_enabled: true
+        gitops_tools_selected: [argocd]
+      ansible.builtin.assert:
+        that: cluster_requested == ['argocd']
+
+    - name: Distinguish Rollouts and Workflows from Argo CD
+      vars:
+        argo_rollouts_enabled: true
+        argo_workflows_enabled: true
+      ansible.builtin.assert:
+        that: cluster_requested == ['kubectl', 'kubectl-argo-rollouts', 'argo']
+
+    - name: Load the public profile
+      ansible.builtin.include_vars: ../inventory/examples/cluster-tools.yml
+
+    - name: Include the GitOps and networking clients in the example
+      ansible.builtin.assert:
+        that:
+          - "['kubectl', 'argocd', 'flux', 'cilium', 'hubble', 'sops', 'age', 'kustomize'] | difference(cluster_requested) | length == 0"
+          - "'argo' not in cluster_requested"

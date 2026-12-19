@@ -60,3 +60,9 @@ on the target. The older `make check` and `make apply` targets start Vagrant.
 SSH host-key checking is enabled for real machines. Regenerate old Vagrant
 inventories with `make inventory`. Run `make syntax` and `make lint` in the
 activated controller environment for development checks.
+
+## Optional Kubernetes and GitOps clients
+
+Follow the [client guide](docs/cluster-tools.md) to choose Kubernetes tools,
+Argo CD, Flux, SOPS, age, Cilium, Hubble, Rollouts and Workflows.
+Use `make cluster-check` before `make cluster-install` with your chosen TARGET.

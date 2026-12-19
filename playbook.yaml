@@ -71,6 +71,10 @@
       tags: [cli-tools, tools]
       when: not workstation_defer_vendor_packages
 
+    - role: cluster_clients
+      tags: [kubernetes, gitops, cilium, argo, cluster-tools, tools]
+      when: cluster_requested | length > 0
+
     # GUI-only roles
     - role: snap-packages
       snap_packages: "{{ gui_apps_snap_packages }}"

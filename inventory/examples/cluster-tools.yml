@@ -1,0 +1,9 @@
+---
+kubernetes_tools_enabled: true
+kubernetes_tools_selected: [kubectl, helm, helm-diff, k9s, kubectx, kubens, kustomize, stern, kubeconform]
+gitops_tools_enabled: true
+gitops_tools_selected: [flux, argocd, sops, age]
+cilium_tools_enabled: true
+cilium_tools_selected: [cilium, hubble]
+argo_rollouts_enabled: false
+argo_workflows_enabled: false

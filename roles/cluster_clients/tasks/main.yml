@@ -1,0 +1,22 @@
+---
+- name: Check the selected client names before downloading anything
+  ansible.builtin.assert:
+    that:
+      - kubernetes_tools_selected is sequence and kubernetes_tools_selected is not string
+      - gitops_tools_selected is sequence and gitops_tools_selected is not string
+      - cilium_tools_selected is sequence and cilium_tools_selected is not string
+      - kubernetes_tools_selected | difference(['kubectl', 'helm', 'helm-diff', 'k9s', 'kubectx', 'kubens', 'kustomize', 'stern', 'kubeconform']) | length == 0
+      - gitops_tools_selected | difference(['flux', 'argocd', 'sops', 'age']) | length == 0
+      - cilium_tools_selected | difference(['cilium', 'hubble']) | length == 0
+
+- name: Capture preview mode before invoking the read-only script path
+  ansible.builtin.set_fact:
+    cluster_clients_action: "{{ 'preview' if ansible_check_mode else 'apply' }}"
+
+- name: Show requested client selection
+  ansible.builtin.debug:
+    var: cluster_requested
+
+- name: Manage selected clients
+  ansible.builtin.import_tasks: install.yml
+  when: cluster_requested | length > 0
