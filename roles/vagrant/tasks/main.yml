@@ -19,7 +19,7 @@
 
     - name: Add workstation user to virtualization groups
       ansible.builtin.user:
-        name: "{{ ansible_user_id }}"
+        name: "{{ ansible_facts.user_id }}"
         groups: "{{ item }}"
         append: true
       loop: "{{ vagrant_workstation_user_groups }}"

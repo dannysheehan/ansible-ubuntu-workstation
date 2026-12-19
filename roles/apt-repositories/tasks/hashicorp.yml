@@ -9,7 +9,7 @@
 
 - name: Add HashiCorp repository
   vars:
-    hashicorp_distribution_release: "{{ ansible_distribution_release | lower }}"
+    hashicorp_distribution_release: "{{ ansible_facts.distribution_release | lower }}"
     # HashiCorp may not publish a suite for a new Ubuntu codename on day one.
     # Use an explicit fallback instead of breaking apt cache updates for the host.
     hashicorp_repository_suite: >-

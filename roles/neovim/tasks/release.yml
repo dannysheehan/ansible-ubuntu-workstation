@@ -1,7 +1,7 @@
 ---
 - name: Require a supported upstream archive architecture
   ansible.builtin.assert:
-    that: ansible_architecture in neovim_architectures
+    that: ansible_facts.architecture in neovim_architectures
 
 - name: Read the selected stable Neovim release
   ansible.builtin.uri:
@@ -24,8 +24,8 @@
 
 - name: Locate the native release archive
   ansible.builtin.set_fact:
-    neovim_archive_name: "nvim-linux-{{ neovim_architectures[ansible_architecture] }}"
-    neovim_release_path: "{{ neovim_install_root }}/{{ neovim_release.json.tag_name }}-{{ neovim_architectures[ansible_architecture] }}"
+    neovim_archive_name: "nvim-linux-{{ neovim_architectures[ansible_facts.architecture] }}"
+    neovim_release_path: "{{ neovim_install_root }}/{{ neovim_release.json.tag_name }}-{{ neovim_architectures[ansible_facts.architecture] }}"
 
 - name: Select the download and checksum from release metadata
   ansible.builtin.set_fact:

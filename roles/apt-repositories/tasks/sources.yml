@@ -1,0 +1,60 @@
+---
+- name: Create APT keyrings directory
+  ansible.builtin.file:
+    path: /usr/share/keyrings
+    state: directory
+    mode: "0755"
+  become: true
+
+# Always include HashiCorp (for CLI tools)
+- name: Setup HashiCorp repository
+  ansible.builtin.include_tasks: hashicorp.yml
+  tags: [hashicorp, repositories]
+
+# Always include Aquasecurity (for Trivy)
+- name: Setup Aquasecurity repository
+  ansible.builtin.include_tasks: aquasecurity.yml
+  tags: [aquasecurity, trivy, repositories]
+
+# Always include Helm
+- name: Setup Helm repository
+  ansible.builtin.include_tasks: helm.yml
+  tags: [helm, repositories]
+
+# Always include GitHub CLI
+- name: Setup GitHub CLI repository
+  ansible.builtin.include_tasks: github-cli.yml
+  tags: [github-cli, repositories]
+
+# Conditional Microsoft repository (VS Code and PowerShell)
+- name: Setup Microsoft repository
+  ansible.builtin.include_tasks: microsoft.yml
+  tags: [microsoft, repositories]
+  when: workstation_install_gui_apps | bool
+
+# Conditional GUI repositories
+- name: Setup Brave repository
+  ansible.builtin.include_tasks: brave.yml
+  tags: [brave, repositories]
+  when: workstation_install_gui_apps | bool
+
+- name: Setup Google repository
+  ansible.builtin.include_tasks: google.yml
+  tags: [google, repositories]
+  when: workstation_install_gui_apps | bool
+
+- name: Setup Warp repository
+  ansible.builtin.include_tasks: warp.yml
+  tags: [warp, repositories]
+  when: workstation_install_gui_apps | bool
+
+- name: Setup Insync repository
+  ansible.builtin.include_tasks: insync.yml
+  tags: [insync, repositories]
+  when: workstation_install_gui_apps | bool
+
+# Optional 1Password repository (both GUI and CLI)
+- name: Setup 1Password repository
+  ansible.builtin.include_tasks: onepassword.yml
+  tags: [onepassword, repositories]
+  when: onepassword_enabled | bool

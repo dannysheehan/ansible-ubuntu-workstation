@@ -1,0 +1,43 @@
+---
+- name: Exercise WSL preview decisions without touching system packages
+  hosts: localhost
+  gather_facts: true
+  vars_files:
+    - ../group_vars/all.yml
+  vars:
+    workstation_environment_override: wsl
+  handlers:
+    - name: Load the real APT handlers
+      ansible.builtin.import_tasks: ../roles/apt-repositories/handlers/main.yml
+  tasks:
+    - name: Check existing repositories and explicit target facts
+      ansible.builtin.assert:
+        that:
+          - ansible_check_mode
+          - not workstation_defer_vendor_packages
+          - base_user_name == ansible_facts.user_id
+          - base_uv_bin_dir == ansible_facts.env.HOME ~ '/.local/bin'
+          - not workstation_install_gui_apps
+          - not workstation_install_snaps
+          - neovim_install_method == 'release'
+
+    - name: Check a missing python3-debian package
+      vars:
+        apt_repositories_python: {changed: true}
+      ansible.builtin.assert:
+        that: workstation_defer_vendor_packages
+
+    - name: Simulate a new deb822 source in check mode
+      ansible.builtin.debug:
+        msg: Simulating a repository update
+      changed_when: true
+      notify: Update apt cache
+
+    - name: Process the simulated repository notification
+      ansible.builtin.meta: flush_handlers
+
+    - name: Check that new sources defer vendor packages
+      vars:
+        apt_repositories_python: {changed: false}
+      ansible.builtin.assert:
+        that: workstation_defer_vendor_packages

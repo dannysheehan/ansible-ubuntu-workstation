@@ -1,12 +1,12 @@
 ---
 base_bootstrap_packages: []
 base_cli_packages: []
-base_user_name: "{{ ansible_user_id }}"
-base_user_home: "{{ ansible_env.HOME }}"
+base_user_name: "{{ ansible_facts.user_id }}"
+base_user_home: "{{ ansible_facts.env.HOME }}"
 base_user_shell: ""
 base_user_groups: []
 base_deb_to_install: []
 base_uv_tools_to_install: []
 base_github_releases: []
 base_uv_binary_path: "{{ base_uv_bin_dir }}/uv"
-base_uv_bin_dir: "{{ ansible_env.HOME }}/.local/bin"
+base_uv_bin_dir: "{{ ansible_facts.env.HOME }}/.local/bin"

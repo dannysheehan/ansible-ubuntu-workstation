@@ -1,15 +1,158 @@
 # Ubuntu on WSL 2
 
-## Pick a connection
+For a local install, run the commands below as your normal **Ubuntu user**
+inside WSL. The same distribution runs Ansible and receives the packages.
+You can skip SSH server setup, mirrored networking and Windows firewall changes.
+For a separate Linux controller, go to [remote access](#windows-prerequisites-for-remote-use).
 
-For local setup, run the Ubuntu [quick start](../README.md#quick-start)
-inside the distribution. No SSH server, Windows network changes or Ansible on
-Windows are needed. For remote provisioning run Ansible on a separate Linux
-controller. The following assumes an authorized private LAN, Ubuntu on WSL 2,
-Windows 11 22H2 or later and systemd inside the distribution. The release
-assets selected by default require x86-64.
+## Local install from a fresh distribution
+
+### 1. Prepare Ubuntu
+
+Tested on Ubuntu 26.04 under WSL 2 on x86-64. Check that `uname -m` reports
+`x86_64` and that the kernel name contains `microsoft` or `WSL`.
+You need sudo and outbound HTTPS access to Ubuntu mirrors, GitHub, Python
+package indexes, Ansible Galaxy and vendor download sites.
+
+```sh
+uname -mr
+sudo apt-get update
+sudo apt-get install -y ca-certificates curl git make python3 python3-apt python3-venv
+python3 --version
+export PATH="$HOME/.local/bin:$PATH"
+command -v uv
+```
+
+If `uv` is missing, download the [official installer](https://docs.astral.sh/uv/getting-started/installation/)
+and review it before running it as your Ubuntu user. Skip this block if
+`uv --version` already works.
+
+```sh
+installer=$(mktemp)
+curl -fsSL https://astral.sh/uv/install.sh -o "$installer" && cat "$installer"
+```
+
+After reviewing the download, run the following in the same terminal.
+
+```sh
+UV_NO_MODIFY_PATH=1 UV_INSTALL_DIR="$HOME/.local/bin" sh "$installer"
+rm -f "$installer"
+uv --version
+```
+
+### 2. Prepare the local controller
+
+Keep the checkout in the Linux home directory. The public HTTPS clone
+requires no GitHub account. If you already have a checkout, start with `cd`.
+
+```sh
+mkdir -p ~/PROJECTS
+git clone https://github.com/dannysheehan/ansible-ubuntu-workstation.git ~/PROJECTS/ansible-ubuntu-workstation
+cd ~/PROJECTS/ansible-ubuntu-workstation
+make setup
+```
+
+This creates `.venv` and installs the controller dependencies and the pinned
+Galaxy collection. Use the Make commands as your normal user. The playbook
+requests sudo only for tasks that need it.
+
+### 3. Choose packages and preview
+
+For the tested CLI selection, copy the [WSL example](../inventory/examples/wsl-local.yml)
+into a private local inventory. It leaves out gocryptfs, Prometheus and YARA-X.
+Review existing files before reusing them. The copy commands preserve them.
+
+```sh
+mkdir -p inventory/private/host_vars
+if [ ! -e inventory/private/local.ini ]; then
+  cp inventory/hosts inventory/private/local.ini
+fi
+if [ ! -e inventory/private/host_vars/localhost.yml ]; then
+  cp inventory/examples/wsl-local.yml inventory/private/host_vars/localhost.yml
+fi
+export TARGET=inventory/private/local.ini
+make target-ping
+make target-plan
+```
+
+To use the full repository defaults instead, set `TARGET=inventory/hosts`
+before running the checks. In either case expect only `localhost`, environment
+`wsl`, GUI and Snaps disabled, and Neovim from a release. Check the planned
+package list. AI tools and automatic dotfile deployment are opt-in.
+
+```sh
+make target-check ARGS=-K
+```
+
+At `BECOME password` enter your Ubuntu sudo password. The preview reports
+proposed changes. Keep the terminal open so `TARGET` and `PATH` stay set.
+The older `make check` and `make apply` commands target Vagrant.
+
+## First preview
+
+Use the distribution's `/usr/bin/python3` on the target. The controller's
+virtual environment runs Ansible, while target modules use Ubuntu's Python
+packages. The playbook installs `python3-debian` for deb822 sources on apply,
+even when a host overrides `base_bootstrap_packages`.
+
+A preview cannot install that dependency or refresh indexes for new sources.
+If the dependency is absent the preview lists deferred repositories. To see
+the source diffs before applying, optionally run `sudo apt-get install python3-debian`
+on the target and repeat the preview. When sources change, the preview lists
+vendor packages pending the first real APT refresh. After applying, run
+`make target-check ARGS=-K` with the same TARGET to check actual package state.
+
+## Apply and verify
+
+After reviewing the preview, run the following with the same inventory.
+
+```sh
+make target-apply ARGS=-K
+make target-check ARGS=-K
+```
+
+Check for `failed=0` and `unreachable=0`. On the repeat preview, investigate
+unexpected changes. Some downloads and the Helm plugin run only on apply.
+After a failure, fix the first failed task and repeat the apply with the same
+inventory. A fresh clone is unnecessary.
+
+Open another Ubuntu terminal to pick up the new Zsh login shell. Restore the
+exports when returning to this checkout. Adjust TARGET if you chose defaults.
+
+```sh
+cd ~/PROJECTS/ansible-ubuntu-workstation
+export PATH="$HOME/.local/bin:$PATH"
+export TARGET=inventory/private/local.ini
+echo "$SHELL"
+zsh --version
+nvim --version
+chezmoi --version
+starship --version
+fzf --version
+helm diff version
+op --version
+```
+
+### Optional personal configuration
+
+- Ansible installs chezmoi and preserves an existing `~/.zshrc`. Follow the
+  [dotfiles guide](bootstrap.md#6-optional-chezmoi-setup) to preview your
+  source and run `chezmoi verify` after applying. Skip this if already managed.
+- For a private checkout, unlock your [WSL GitHub key](bootstrap.md#4-optional-github-access-from-the-target)
+  in the WSL terminal. An SSH provisioning session may lack your login agent.
+- Git authentication and commit signing are separate. To reuse a 1Password
+  signing key, follow the [Windows WSL signing guide](https://developer.1password.com/docs/ssh/integrations/wsl/).
+  Use the WSL-specific signing program from the Windows app in the appropriate
+  [Git identity](bootstrap.md#5-choose-a-git-author-and-optional-signing-key).
+  The Ubuntu CLI alone does not supply the Windows signing agent. Verify the
+  effective settings inside a personal checkout before signing a test commit.
 
 ## Windows prerequisites for remote use
+
+The remote path assumes an authorized private LAN, Windows 11 with WSL 2
+and systemd inside Ubuntu. Only follow the remaining sections if another
+computer will manage WSL over SSH.
+
 
 Check `wsl --version` and `wsl --list --verbose` in PowerShell. If appropriate
 merge the following into `%UserProfile%\.wslconfig`, preserving other settings.
@@ -83,7 +226,9 @@ rule when retiring access. Keep the port off the public internet.
 
 ```sh
 mkdir -p inventory/private/host_vars
-cp -n inventory/examples/wsl.ini inventory/private/wsl.ini
+if [ ! -e inventory/private/wsl.ini ]; then
+  cp inventory/examples/wsl.ini inventory/private/wsl.ini
+fi
 ```
 
 Edit the private file. Use the Windows LAN address, the Linux username and

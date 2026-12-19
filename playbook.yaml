@@ -69,6 +69,7 @@
 
     - role: cli-tools
       tags: [cli-tools, tools]
+      when: not workstation_defer_vendor_packages
 
     # GUI-only roles
     - role: snap-packages
@@ -80,7 +81,7 @@
 
     - role: gui-applications
       tags: [gui, desktop]
-      when: workstation_install_gui_apps | bool
+      when: workstation_install_gui_apps | bool and not workstation_defer_vendor_packages
 
     # Optional roles
     - role: vagrant
@@ -92,12 +93,21 @@
       when: ai_tools_enabled | default(false) | bool
 
   post_tasks:
+    - name: Report packages that require the new APT indexes
+      ansible.builtin.debug:
+        msg: >-
+          Package checks deferred until the repositories are applied and APT is refreshed.
+          Selected packages: {{ (cli_tools_packages + (['1password-cli'] if onepassword_enabled else [])
+          + (gui_apps_apt_packages if workstation_install_gui_apps else [])) | join(', ') }}.
+      when: workstation_defer_vendor_packages
+      tags: [cli-tools, tools, gui, desktop]
+
     - name: Reconcile the user's dotfiles
       ansible.builtin.import_tasks: tasks/chezmoi.yml
       become: true
       become_user: "{{ base_user_name }}"
       environment:
         HOME: "{{ base_user_home }}"
-        PATH: "{{ base_user_home }}/.local/bin:{{ ansible_env.PATH }}"
+        PATH: "{{ base_user_home }}/.local/bin:{{ ansible_facts.env.PATH }}"
       when: chezmoi_apply_enabled | bool
       tags: [chezmoi, dotfiles]
