@@ -1,0 +1,57 @@
+---
+cluster_clients_assets:
+  kubectl:
+    url: https://dl.k8s.io/release/v1.38.0/bin/linux/amd64/kubectl
+    sha256: "1926169e7cc6b4db41157ea544fb523ef2bf610602d2685839e5628fea9c6cdd"
+  kubectx:
+    url: https://github.com/ahmetb/kubectx/releases/download/v0.11.0/kubectx_v0.11.0_linux_x86_64.tar.gz
+    sha256: "08e031c54fbffb3f100e904e4eae94bba2730fedf4869921fda79e4d7a8f5d4c"
+    member: kubectx
+  kubens:
+    url: https://github.com/ahmetb/kubectx/releases/download/v0.11.0/kubens_v0.11.0_linux_x86_64.tar.gz
+    sha256: "326c021c7b35468ed9a187b361198d0f22ae32828139c65eb6670c0d8301cc09"
+    member: kubens
+  k9s:
+    url: https://github.com/derailed/k9s/releases/download/v0.60.0/k9s_Linux_amd64.tar.gz
+    sha256: "5a85507b091a02d5891c90c2265d94f3ceb87b37bd9104f463fb919e7d71c53d"
+    member: k9s
+  kustomize:
+    url: https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize/v5.8.3/kustomize_v5.8.3_linux_amd64.tar.gz
+    sha256: "cb9e31198d3f63b44848bd0afc4c8efc56e6cfef9c93a4a39a211940e6decd61"
+    member: kustomize
+  kubeconform:
+    url: https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz
+    sha256: "9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883"
+    member: kubeconform
+  stern:
+    url: https://github.com/stern/stern/releases/download/v1.35.0/stern_1.35.0_linux_amd64.tar.gz
+    sha256: "03729b01a8fcfab25f6ea53389bd38bc37400ff86d90cd2dcda541f248cf843e"
+    member: stern
+  flux:
+    url: https://github.com/fluxcd/flux2/releases/download/v2.10.2/flux_2.10.2_linux_amd64.tar.gz
+    sha256: "bb8d4e122bbd22224ecbbd519e0ef65d74e2468410f4293ad56926d1db769544"
+    member: flux
+  age:
+    url: https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-linux-amd64.tar.gz
+    sha256: "63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd"
+    member: age/age
+  cilium:
+    url: https://github.com/cilium/cilium-cli/releases/download/v0.20.3/cilium-linux-amd64.tar.gz
+    sha256: "b987ad0d195310d3fc96553aa7bcd41d1e97b64713ecdfee3eb48dd27e1ec7d7"
+    member: cilium
+  hubble:
+    url: https://github.com/cilium/hubble/releases/download/v1.20.5/hubble-linux-amd64.tar.gz
+    sha256: "d69b44afe87cb66d10c6e45b03c0c8e2996d78f1c41b7b968d7d96c03ea4b12f"
+    member: hubble
+  sops:
+    url: https://github.com/getsops/sops/releases/download/v3.13.3/sops-v3.13.3.linux.amd64
+    sha256: "e5bec3346a873ae91d871550f3e698c1aad962aff462a080e40f25fde17fef6b"
+  argocd:
+    url: https://github.com/argoproj/argo-cd/releases/download/v3.6.7/argocd-linux-amd64
+    sha256: "ba0626c66c1edb9f2e0b19ed3bae641c9994c915abb586e3ff226a58bd19034b"
+  argo:
+    url: https://github.com/argoproj/argo-workflows/releases/download/v4.1.8/argo-linux-amd64.gz
+    sha256: "a7932add1d2b5b6f709fb0ac295a9759aab801efe4222ff3cfe53ffbaee7e28e"
+  kubectl-argo-rollouts:
+    url: https://github.com/argoproj/argo-rollouts/releases/download/v1.11.0/kubectl-argo-rollouts-linux-amd64
+    sha256: "92df089d553c103842471212928b4f041619f0e6efbe86ebdf3f53298b6f41c6"

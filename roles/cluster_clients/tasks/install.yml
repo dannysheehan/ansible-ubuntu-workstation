@@ -1,0 +1,28 @@
+---
+- name: Require a supported non-root Ubuntu account
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.system == 'Linux'
+      - ansible_facts.architecture == 'x86_64'
+      - ansible_facts.user_uid | int != 0
+      - cluster_requested | difference(cluster_clients_assets.keys() | list + ['helm', 'helm-diff']) | length == 0
+
+- name: Check the baseline Helm installation
+  ansible.builtin.command:
+    argv: "{{ ['helm', 'diff', 'version'] if 'helm-diff' in cluster_requested else ['helm', 'version', '--short'] }}"
+  changed_when: false
+  when: not ansible_check_mode and ('helm' in cluster_requested or 'helm-diff' in cluster_requested)
+
+- name: Resolve selected user binaries and verify downloads on apply
+  ansible.builtin.script:
+    cmd: "install.py {{ cluster_clients_action }} {{ 'upgrade' if cluster_tools_upgrade | bool else 'present' }}"
+    executable: "{{ ansible_facts.python.executable }}"
+  environment:
+    CLUSTER_ASSETS: "{{ cluster_clients_assets | dict2items | selectattr('key', 'in', cluster_requested) | items2dict | to_json }}"
+  check_mode: false
+  register: cluster_clients_install
+  changed_when: cluster_clients_install.rc == 0 and (cluster_clients_install.stdout | from_json).changed | length > 0
+
+- name: Show existing and requested client changes
+  ansible.builtin.debug:
+    msg: "{{ cluster_clients_install.stdout | from_json }}"

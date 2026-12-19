@@ -14,6 +14,7 @@
       ansible.builtin.debug:
         msg:
           environment: "{{ workstation_environment }}"
+          cluster_clients: "{{ cluster_requested }}"
           login_shell: "{{ base_user_shell }}"
           gui: "{{ workstation_install_gui_apps }}"
           snaps: "{{ workstation_install_snaps }}"
