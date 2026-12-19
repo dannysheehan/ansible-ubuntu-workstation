@@ -9,7 +9,7 @@
 
 - name: Add Trivy repository
   vars:
-    trivy_distribution_release: "{{ ansible_distribution_release | lower }}"
+    trivy_distribution_release: "{{ ansible_facts.distribution_release | lower }}"
     trivy_repository_suite: >-
       {{
         (apt_repositories_suite_overrides | default({})).get(

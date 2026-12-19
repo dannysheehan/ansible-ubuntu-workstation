@@ -1,7 +1,7 @@
 ---
 - name: Add Microsoft apt repository key
   vars:
-    microsoft_distribution_release: "{{ ansible_distribution_release | lower }}"
+    microsoft_distribution_release: "{{ ansible_facts.distribution_release | lower }}"
     microsoft_prod_override: "{{ (apt_repositories_microsoft_prod_overrides | default({})).get(microsoft_distribution_release, {}) }}"
     microsoft_prod_key_url: "{{ microsoft_prod_override.key_url | default('https://packages.microsoft.com/keys/microsoft.asc') }}"
     microsoft_prod_key_path: "{{ microsoft_prod_override.key_path | default('/usr/share/keyrings/microsoft.asc') }}"
@@ -27,10 +27,10 @@
 
 - name: Add Microsoft product repository
   vars:
-    microsoft_distribution_release: "{{ ansible_distribution_release | lower }}"
+    microsoft_distribution_release: "{{ ansible_facts.distribution_release | lower }}"
     microsoft_prod_override: "{{ (apt_repositories_microsoft_prod_overrides | default({})).get(microsoft_distribution_release, {}) }}"
-    microsoft_prod_version: "{{ microsoft_prod_override.version | default(ansible_distribution_version) }}"
-    microsoft_prod_suite: "{{ microsoft_prod_override.suite | default(ansible_distribution_release) }}"
+    microsoft_prod_version: "{{ microsoft_prod_override.version | default(ansible_facts.distribution_version) }}"
+    microsoft_prod_suite: "{{ microsoft_prod_override.suite | default(ansible_facts.distribution_release) }}"
     microsoft_prod_key_path: "{{ microsoft_prod_override.key_path | default('/usr/share/keyrings/microsoft.asc') }}"
   ansible.builtin.deb822_repository:
     name: microsoft-prod

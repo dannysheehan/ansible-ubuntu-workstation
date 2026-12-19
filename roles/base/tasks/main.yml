@@ -67,12 +67,19 @@
         base_group_membership.results | selectattr('changed') | list | length > 0
       )
 
-- name: Ensure local bin directory exists
+- name: Inspect the existing user bin directory
+  ansible.builtin.stat:
+    path: "{{ base_uv_bin_dir }}"
+  register: base_uv_bin_stat
+  become: false
+
+- name: Create a private user bin directory when missing
   ansible.builtin.file:
     path: "{{ base_uv_bin_dir }}"
     state: directory
-    mode: "0755"
+    mode: "0700"
   become: false
+  when: not base_uv_bin_stat.stat.exists
 
 - name: Check whether uv is available
   ansible.builtin.stat:
@@ -129,6 +136,8 @@
     path: "{{ item.stat.path }}"
     state: absent
   loop: "{{ base_uv_tool_executables.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item.name }}"
   become: false
   when:
     - item.stat.islnk | default(false)
@@ -143,7 +152,6 @@
       - "{{ item.name }}"
     creates: "{{ base_uv_bin_dir }}/{{ item.executable | default(item.name) }}"
   loop: "{{ base_uv_tools_to_install }}"
-  changed_when: true
   become: false
   environment:
     UV_TOOL_BIN_DIR: "{{ base_uv_bin_dir }}"
@@ -151,10 +159,15 @@
     - base_uv_tools_to_install | length > 0
     - ansible_check_mode or base_uv_command.stat.exists
 
+- name: Preview standalone release selections without downloading them
+  ansible.builtin.debug:
+    msg: "Release versions will be resolved on apply for {{ base_github_releases | map(attribute='repository') | join(', ') }}."
+  when: ansible_check_mode and base_github_releases | length > 0
+
 - name: Install applications using gh-release-install
   vars:
-    base_app_destination: "{{ item.destination | regex_replace('^~', ansible_env.HOME) }}"
-    base_app_version_file: "{{ item.version_file | default('') | regex_replace('^~', ansible_env.HOME) }}"
+    base_app_destination: "{{ item.destination | regex_replace('^~', ansible_facts.env.HOME) }}"
+    base_app_version_file: "{{ item.version_file | default('') | regex_replace('^~', ansible_facts.env.HOME) }}"
     base_version_option: "--version {{ item.version | default('latest') }}"
     base_extract_option: "{{ '--extract ' ~ item.extract if item.extract is defined and not (item.gz | default(false)) else '' }}"
     base_version_file_option: "{{ '--version-file ' ~ base_app_version_file if item.version_file is defined else '' }}"
@@ -171,11 +184,11 @@
   register: base_app_install
   changed_when: base_app_install.stdout != ""
   become: false
-  when: base_github_releases | length > 0
+  when: not ansible_check_mode and base_github_releases | length > 0
 
 - name: Decompress gz binary releases
   vars:
-    base_app_destination: "{{ item.destination | regex_replace('^~', ansible_env.HOME) }}"
+    base_app_destination: "{{ item.destination | regex_replace('^~', ansible_facts.env.HOME) }}"
   ansible.builtin.shell:
     cmd: >-
       set -o pipefail &&

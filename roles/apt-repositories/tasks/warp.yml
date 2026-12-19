@@ -9,7 +9,7 @@
 
 - name: Add Warp Terminal repository
   vars:
-    warp_distribution_release: "{{ ansible_distribution_release | lower }}"
+    warp_distribution_release: "{{ ansible_facts.distribution_release | lower }}"
   ansible.builtin.deb822_repository:
     name: warpdotdev
     types: deb

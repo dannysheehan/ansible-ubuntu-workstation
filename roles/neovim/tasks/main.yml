@@ -2,7 +2,7 @@
 - name: Validate Neovim installation settings
   ansible.builtin.assert:
     that:
-      - ansible_system == 'Linux'
+      - ansible_facts.system == 'Linux'
       - neovim_install_method in ['snap', 'release']
       - neovim_release_version == 'latest' or neovim_release_version is match('^v[0-9]+\.[0-9]+\.[0-9]+$')
     fail_msg: Use snap for automatically refreshed stable packages, or release for official archives (latest or a stable vX.Y.Z tag).

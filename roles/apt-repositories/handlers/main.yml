@@ -3,3 +3,10 @@
   ansible.builtin.apt:
     update_cache: true
   become: true
+  when: not ansible_check_mode
+
+- name: Record that the simulated sources are not in the APT cache
+  ansible.builtin.set_fact:
+    apt_repositories_refresh_pending: true
+  listen: Update apt cache
+  when: ansible_check_mode

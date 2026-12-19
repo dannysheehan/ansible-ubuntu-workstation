@@ -9,6 +9,20 @@ controller. The following assumes an authorized private LAN, Ubuntu on WSL 2,
 Windows 11 22H2 or later and systemd inside the distribution. The release
 assets selected by default require x86-64.
 
+## First preview
+
+Use the distribution's `/usr/bin/python3` on the target. The controller's
+virtual environment runs Ansible, while target modules use Ubuntu's Python
+packages. The playbook installs `python3-debian` for deb822 sources on apply,
+even when a host overrides `base_bootstrap_packages`.
+
+A preview cannot install that dependency or refresh indexes for new sources.
+If the dependency is absent the preview lists deferred repositories. To see
+the source diffs before applying, optionally run `sudo apt-get install python3-debian`
+on the target and repeat the preview. When sources change, the preview lists
+vendor packages pending the first real APT refresh. After applying, run
+`make target-check ARGS=-K` with the same TARGET to check actual package state.
+
 ## Windows prerequisites for remote use
 
 Check `wsl --version` and `wsl --list --verbose` in PowerShell. If appropriate

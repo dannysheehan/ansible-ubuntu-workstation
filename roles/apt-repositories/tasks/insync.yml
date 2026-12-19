@@ -16,7 +16,7 @@
 
 - name: Add Insync repository
   vars:
-    insync_distribution_release: "{{ ansible_distribution_release | lower }}"
+    insync_distribution_release: "{{ ansible_facts.distribution_release | lower }}"
     insync_repository_suite: >-
       {{
         (apt_repositories_suite_overrides | default({})).get(
@@ -27,7 +27,7 @@
   ansible.builtin.deb822_repository:
     name: insync
     types: deb
-    uris: "https://apt.insync.io/{{ ansible_distribution | lower }}"
+    uris: "https://apt.insync.io/{{ ansible_facts.distribution | lower }}"
     suites: "{{ insync_repository_suite }}"
     components:
       - non-free

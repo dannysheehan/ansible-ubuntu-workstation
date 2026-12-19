@@ -30,7 +30,9 @@ make target-check ARGS=-K
 
 For remote provisioning change TARGET to your edited copy of
 [remote.ini](inventory/examples/remote.ini) **before** the ping and preview.
-Check mode can be incomplete on fresh machines that lack package metadata.
+On fresh targets the playbook installs `python3-debian` before managing APT
+sources. Check mode [reports deferred package checks](docs/wsl.md#first-preview)
+until the new indexes exist.
 Review proposed repository changes, package selection and the switch to Zsh.
 Then run
 

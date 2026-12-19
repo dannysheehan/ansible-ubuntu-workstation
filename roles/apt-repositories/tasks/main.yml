@@ -1,64 +1,23 @@
 ---
-- name: Create APT keyrings directory
-  ansible.builtin.file:
-    path: /usr/share/keyrings
-    state: directory
-    mode: "0755"
+# deb822_repository imports python-debian on the target, including in check mode.
+# Keep this independent of optional host overrides for base_bootstrap_packages.
+- name: Ensure the system Python can manage deb822 repositories
+  ansible.builtin.apt:
+    name: python3-debian
+    state: present
   become: true
+  register: apt_repositories_python
 
-# Always include HashiCorp (for CLI tools)
-- name: Setup HashiCorp repository
-  ansible.builtin.include_tasks: hashicorp.yml
-  tags: [hashicorp, repositories]
+- name: Configure third-party APT sources
+  ansible.builtin.include_tasks: sources.yml
+  when: not (ansible_check_mode and apt_repositories_python is changed)
 
-# Always include Aquasecurity (for Trivy)
-- name: Setup Aquasecurity repository
-  ansible.builtin.include_tasks: aquasecurity.yml
-  tags: [aquasecurity, trivy, repositories]
+- name: Explain deferred source checks on a fresh target
+  ansible.builtin.debug:
+    msg: >-
+      Would install python3-debian before configuring HashiCorp, Trivy, Helm, GitHub CLI
+      and enabled optional repositories. Install python3-debian on the target for a detailed source preview.
+  when: ansible_check_mode and apt_repositories_python is changed
 
-# Always include Helm
-- name: Setup Helm repository
-  ansible.builtin.include_tasks: helm.yml
-  tags: [helm, repositories]
-
-# Always include GitHub CLI
-- name: Setup GitHub CLI repository
-  ansible.builtin.include_tasks: github-cli.yml
-  tags: [github-cli, repositories]
-
-# Conditional Microsoft repository (VS Code and PowerShell)
-- name: Setup Microsoft repository
-  ansible.builtin.include_tasks: microsoft.yml
-  tags: [microsoft, repositories]
-  when: workstation_install_gui_apps | bool
-
-# Conditional GUI repositories
-- name: Setup Brave repository
-  ansible.builtin.include_tasks: brave.yml
-  tags: [brave, repositories]
-  when: workstation_install_gui_apps | bool
-
-- name: Setup Google repository
-  ansible.builtin.include_tasks: google.yml
-  tags: [google, repositories]
-  when: workstation_install_gui_apps | bool
-
-- name: Setup Warp repository
-  ansible.builtin.include_tasks: warp.yml
-  tags: [warp, repositories]
-  when: workstation_install_gui_apps | bool
-
-- name: Setup Insync repository
-  ansible.builtin.include_tasks: insync.yml
-  tags: [insync, repositories]
-  when: workstation_install_gui_apps | bool
-
-# Optional 1Password repository (both GUI and CLI)
-- name: Setup 1Password repository
-  ansible.builtin.include_tasks: onepassword.yml
-  tags: [onepassword, repositories]
-  when: onepassword_enabled | bool
-
-# Flush handlers so apt cache is updated before cli-tools role runs
-- name: Flush handlers to update apt cache
+- name: Refresh package metadata before installing vendor packages
   ansible.builtin.meta: flush_handlers
