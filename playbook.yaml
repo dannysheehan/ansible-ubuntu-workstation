@@ -97,8 +97,9 @@
       when: vagrant_workstation_enabled | bool
 
     - role: ai_tools
+      ai_tools_run_assistants: "{{ ai_tools_enabled | default(false) | bool }}"
       tags: [ai-tools]
-      when: ai_tools_enabled | default(false) | bool
+      when: ai_tools_enabled | default(false) | bool or ai_utilities_enabled | bool
 
   post_tasks:
     - name: Report packages that require the new APT indexes

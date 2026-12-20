@@ -1,0 +1,34 @@
+---
+# Capture check mode before the script task switches it off for read-only probes.
+- name: Select the standalone release action
+  ansible.builtin.set_fact:
+    ai_tools_release_plan: {}
+    ai_tools_release_preview: "{{ ansible_check_mode }}"
+    ai_tools_release_action: "{{ 'audit' if ai_tools_audit_only | bool else ai_tools_action }}"
+
+- name: Resolve reviewed releases for the native platform
+  ansible.builtin.set_fact:
+    ai_tools_release_plan: >-
+      {{ ai_tools_release_plan | combine({item: {
+          'spec': ai_tools_assets[ai_tools_platform][item],
+          'action': ai_tools_release_action,
+          'preview': ai_tools_release_preview,
+          'hold': ai_tools_update_policy.get(item, 'manual') == 'hold'
+      }}) }}
+  loop: "{{ ai_tools_native }}"
+  failed_when: ai_tools_update_policy.get(item, 'manual') not in ['manual', 'hold']
+
+- name: Verify or install selected native executables
+  ansible.builtin.script:
+    cmd: releases.py
+    executable: "{{ ansible_facts.python.executable }}"
+  environment: "{{ ai_tools_env | combine({'AI_RELEASES': ai_tools_release_plan | to_json, 'DO_NOT_TRACK': '1'}) }}"
+  check_mode: false
+  register: ai_tools_native_result
+  changed_when: >-
+    ai_tools_native_result.rc == 0 and
+    (ai_tools_native_result.stdout | from_json | dict2items | selectattr('value.changed') | list | length > 0)
+
+- name: Report installed and reviewed native versions
+  ansible.builtin.debug:
+    msg: "{{ ai_tools_native_result.stdout | from_json }}"

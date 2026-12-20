@@ -57,3 +57,9 @@ For Docker Desktop, enable integration for the distribution in Windows first.
 Set `workstation_tools_verify_desktop: true` with the containers group to check
 Docker server access, Compose and Buildx. The checks use your current Docker context.
 They never install an engine, switch contexts or read kubeconfigs.
+
+## Optional AI utilities
+
+For [Pi, ccusage and ah](../roles/ai_tools/README.md#pi-local-usage-reports-and-session-search),
+use the separate AI commands above. Keep session search opt-in on personal
+hosts and check workplace policy before installing log readers.

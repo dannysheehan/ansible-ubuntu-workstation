@@ -10,7 +10,7 @@
       'CI': '1',
       'DISABLE_AUTOUPDATER': '1',
       'AI_ACTION': ('preview' if ai_tools_action == 'upgrade' and (ansible_check_mode or ai_tools_audit_only | bool) else ai_tools_action),
-      'AI_SELECTION': ai_tools_selected | unique | to_json,
+      'AI_SELECTION': ai_tools_bootstraps | to_json,
       'AI_POLICY': ai_tools_default_policy | combine(ai_tools_update_policy) | to_json,
       'AI_HERMES_APPROVED': ai_tools_allow_hermes_update | bool | to_json
     }) }}

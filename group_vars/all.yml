@@ -213,3 +213,7 @@ cluster_requested: >-
       + (cilium_tools_selected if cilium_tools_enabled | bool and 'cilium' in cluster_enabled_groups else [])
       + (['kubectl', 'kubectl-argo-rollouts'] if argo_rollouts_enabled | bool and 'argo' in cluster_enabled_groups else [])
       + (['argo'] if argo_workflows_enabled | bool and 'argo' in cluster_enabled_groups else [])) | unique | list }}
+
+# Select utilities separately so work hosts never scan sessions by default.
+ai_utilities_enabled: false
+ai_utilities_selected: []
