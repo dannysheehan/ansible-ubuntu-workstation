@@ -9,17 +9,24 @@
       - ai_tools_update_policy is mapping
       - ai_tools_update_policy.keys() | difference(ai_tools_default_policy.keys()) | length == 0
       - ai_tools_selected is sequence and ai_tools_selected is not string
-      - ai_tools_selected | difference(ai_tools_catalog.keys() | list) | length == 0
+      - ai_tools_selected | difference(ai_tools_catalog.keys() | list + ['pi']) | length == 0
+      - ai_utilities_selected is sequence and ai_utilities_selected is not string and ai_utilities_selected is not mapping
+      - ai_utilities_selected | difference(['ccusage', 'ah']) | length == 0
+      - ai_tools_selected is not mapping
     fail_msg: Run as the desktop user without sudo and select tools from the catalog.
+
+- name: Manage selected standalone releases
+  ansible.builtin.include_tasks: releases.yml
+  when: ai_tools_native | length > 0
 
 - name: Run AI maintenance independently of installation
   ansible.builtin.include_tasks: maintenance.yml
-  when: ai_tools_action != 'install'
+  when: ai_tools_action != 'install' and ai_tools_bootstraps | length > 0
 
 - name: Inspect and provision the selected assistants
   ansible.builtin.include_tasks: tool.yml
   when: ai_tools_action == 'install'
-  loop: "{{ ai_tools_selected | unique }}"
+  loop: "{{ ai_tools_bootstraps }}"
   loop_control:
     loop_var: ai_tools_name
   vars:

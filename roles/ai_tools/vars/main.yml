@@ -38,6 +38,9 @@ ai_tools_archives:
   darwin-x64-baseline: 2c95d8c3f46586cfce3235362241c1a77c30fc828a2b3bb1312f47bfdbf3b1c85bb15c6f03f671d64a38851e402bb3104a0c2b5f08efffda2008c990fd979549
 
 ai_tools_default_policy:
+  pi: manual
+  ah: manual
+  ccusage: manual
   codex: manual
   opencode: manual
   claude: native
@@ -55,3 +58,77 @@ ai_tools_env:
   HERMES_HOME: "{{ ai_tools_home }}/.hermes"
   HERMES_REPO_URL: https://github.com/NousResearch/hermes-agent.git
   PATH: "{{ ai_tools_home }}/.opencode/bin:{{ ai_tools_home }}/.local/bin:{{ ai_tools_home }}/.grok/bin:{{ ai_tools_system_path }}"
+
+ai_tools_assistants: "{{ ai_tools_selected if ai_tools_run_assistants | default(true) | bool else [] }}"
+ai_tools_bootstraps: "{{ ai_tools_assistants | reject('equalto', 'pi') | unique | list }}"
+ai_tools_native: >-
+  {{ (['pi'] if 'pi' in ai_tools_assistants else [])
+     + (ai_utilities_selected | unique | list if ai_utilities_enabled | bool else []) }}
+ai_tools_platform: "{{ ansible_facts.system | lower }}-{{ 'x64' if ansible_facts.architecture == 'x86_64' else 'arm64' }}"
+
+# GitHub release digests for Pi and ah, npm dist.integrity for the native ccusage tarballs.
+ai_tools_assets:
+  linux-x64:
+    pi:
+      version: "1.10.0"
+      url: https://github.com/earendil-works/pi/releases/download/v1.10.0/pi-linux-x64.tar.gz
+      algorithm: sha256
+      digest: "9d3ab63c88f9974b74526b206592f50b2ef6e5858a5016d174a0234b28a6bd82"
+    ccusage:
+      version: "20.1.3"
+      url: https://registry.npmjs.org/@ccusage/ccusage-linux-x64/-/ccusage-linux-x64-20.1.3.tgz
+      algorithm: sha512
+      digest: "9b9c78e9ffac0a6b3a1082b1f90227b39c9172c5d005e9d0554ef71fc7dc5c8b4106c496fd6e7cd653aa081071da0f7b247e20ae608f4e8bb54c808063ef2ecb"
+    ah:
+      version: "0.12.1"
+      url: https://github.com/nihen/ah/releases/download/v0.12.1/ah-linux-x86_64
+      algorithm: sha256
+      digest: "8c187a48bbdc2b9719f893aab93e4fabddcb7a97322b6e445a66f64526b8f585"
+  linux-arm64:
+    pi:
+      version: "1.10.0"
+      url: https://github.com/earendil-works/pi/releases/download/v1.10.0/pi-linux-arm64.tar.gz
+      algorithm: sha256
+      digest: "8a481b3a167f8442813e2263b1f6025a99480ac39b1d02f841b4627a8b2aaaba"
+    ccusage:
+      version: "20.1.3"
+      url: https://registry.npmjs.org/@ccusage/ccusage-linux-arm64/-/ccusage-linux-arm64-20.1.3.tgz
+      algorithm: sha512
+      digest: "6b47225629cd31ccdb428ea461e8207eb065e6325b5e4907bc46516f7b86f4d8d5e62a39f60ab70be41efc7171c4cfcbdae020ea3409e6478318ccca2e8d4f39"
+    ah:
+      version: "0.12.1"
+      url: https://github.com/nihen/ah/releases/download/v0.12.1/ah-linux-arm64
+      algorithm: sha256
+      digest: "859c678e6d7f8a0d34b438ae47c1a66d30800c6d5948ba35f9db1964112fbad9"
+  darwin-arm64:
+    pi:
+      version: "1.10.0"
+      url: https://github.com/earendil-works/pi/releases/download/v1.10.0/pi-darwin-arm64.tar.gz
+      algorithm: sha256
+      digest: "f62b267c3f5a47b5cf2c560f883b599f530be1729e5a33b4df4769e9b32b1f8f"
+    ccusage:
+      version: "20.1.3"
+      url: https://registry.npmjs.org/@ccusage/ccusage-darwin-arm64/-/ccusage-darwin-arm64-20.1.3.tgz
+      algorithm: sha512
+      digest: "f93d3930873892c425e6689ecbf794358310a75c8c8466af98baa1d5bc249d51efcabb2aa671216c6574b2c1f2ba896cae2607a38823cd1cefda1408aaf6f53a"
+    ah:
+      version: "0.12.1"
+      url: https://github.com/nihen/ah/releases/download/v0.12.1/ah-darwin-arm64
+      algorithm: sha256
+      digest: "1ab6d8bff2c5bf2d27d6d85477eeb61740dfb6020baf3a9a247c982fdfbad8be"
+  darwin-x64:
+    pi:
+      version: "1.10.0"
+      url: https://github.com/earendil-works/pi/releases/download/v1.10.0/pi-darwin-x64.tar.gz
+      algorithm: sha256
+      digest: "ef00212bb6347f81c9c0ab1fde4d07ba958ffb26078e07e6c6202ab1907fe4e6"
+    ccusage:
+      version: "20.1.3"
+      url: https://registry.npmjs.org/@ccusage/ccusage-darwin-x64/-/ccusage-darwin-x64-20.1.3.tgz
+      algorithm: sha512
+      digest: "a1e6e8e257c49b5103a07a74011e963ff0842c6576c4260f6fd96ffd5f8716ca21081553988b21e2eb8ad332456569a094695521d4bee2a07b3947abfde90c55"
+    ah:
+      version: "0.12.1"
+      url: https://github.com/nihen/ah/releases/download/v0.12.1/ah-darwin-x86_64
+      algorithm: sha256
+      digest: "83a64cb037d8dfb4843a1057921e6f776c4f8cc126030c9aa14b866fd4294c71"

@@ -176,3 +176,63 @@ prevents Ansible upgrades. Vendor background updates are separate.
 Share reviewed instructions in `~/.codex/AGENTS.md` and individual skills in
 `~/.agents/skills`. Keep Codex sign-in, project trust, history and local settings
 on each device.
+
+## Pi, local usage reports and session search
+
+Keep the seven existing assistants or add `pi` to your own `ai_tools_selected`.
+The following narrow example installs Pi and ccusage. Use `ai_tools_selected: []`
+for a utilities-only standalone run. The full play uses `ai_tools_enabled` for
+assistants and `ai_utilities_enabled` independently for utilities.
+
+```yaml
+ai_tools_enabled: true
+ai_tools_selected: [pi]
+ai_utilities_enabled: true
+ai_utilities_selected: [ccusage]  # Add ah only where local session search is wanted.
+```
+
+Put this in the private host variables for the target. Set `AI_INVENTORY` to your
+inventory path for every command. The same commands work over SSH and locally.
+
+```sh
+export AI_INVENTORY=inventory/private/local.ini
+make ai-check
+make ai-install
+make ai-verify
+make ai-check
+make ai-outdated
+make ai-upgrade ARGS=--check
+```
+
+- [Pi](https://github.com/earendil-works/pi) uses the standalone archive, including
+  its bundled resources. Run `pi` in a trusted checkout and use `/login`. Pi can
+  run commands with your user privileges. Review extensions before loading them
+  and isolate untrusted repositories. Existing `~/.agents/skills` are discoverable.
+- [ccusage](https://github.com/ccusage/ccusage) uses the platform binary from
+  the official npm distribution without installing Node. Selecting it opts out
+  of telemetry even for a pre-existing installation. Confirm with
+  `ccusage telemetry status`. Use `ccusage daily --by-agent --offline` to avoid
+  network pricing requests. Cached prices and log coverage can be incomplete.
+  Use the provider billing page for actual charges and subscription allowances.
+- [ah](https://github.com/nihen/ah) is optional. Start with `ah log` inside a
+  project. `ah search 'example' -a` searches all known directories and can show
+  sensitive content. `ah resume -a -i` requires a compatible picker and starts
+  the selected agent. Never publish raw reports or share session directories.
+
+### Release policy
+
+The role stages verified releases under `~/.local/share/ansible-ai` and links
+commands into `~/.local/bin`. Existing external installations stay with their
+original package manager. `ai-outdated` contacts official release feeds for
+the selected tools and reports installed, reviewed and upstream versions.
+It does not scan transcripts. An explicit `make ai-upgrade` advances managed
+executables only to newer reviewed pins within the same major release.
+Use `ai_tools_update_policy: {pi: hold}` to exclude a tool from upgrades.
+Review major migrations separately. Disabling a selection leaves files intact.
+
+To refresh the pins in `vars/main.yml`, check the upstream release and all
+four architecture URLs. Use the GitHub release asset SHA-256 for Pi and ah.
+For ccusage, check the parent package's optional dependencies, then convert
+each native package's `dist.integrity` SHA-512 from base64 to hex. Run
+`python3 roles/ai_tools/tests/test_releases.py`, the check, install and verify
+commands and a repeat preview before rollout.
