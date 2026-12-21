@@ -1,5 +1,7 @@
 ---
 - name: Download Insync signing key
+  retries: 3
+  delay: 5
   ansible.builtin.get_url:
     url: https://apt.insync.io/insynchq.gpg
     dest: /usr/share/keyrings/insynchq.gpg.raw

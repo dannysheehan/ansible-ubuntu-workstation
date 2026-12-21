@@ -1,5 +1,7 @@
 ---
 - name: Add Google Chrome apt repository key
+  retries: 3
+  delay: 5
   ansible.builtin.get_url:
     url: https://dl.google.com/linux/linux_signing_key.pub
     dest: /usr/share/keyrings/googlechrome-keyring.asc

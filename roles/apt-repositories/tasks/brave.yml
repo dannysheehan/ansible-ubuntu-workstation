@@ -1,5 +1,7 @@
 ---
 - name: Download Brave's release signing key
+  retries: 3
+  delay: 5
   ansible.builtin.get_url:
     url: https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg
     dest: /usr/share/keyrings/brave-browser-archive-keyring.gpg

@@ -1,5 +1,7 @@
 ---
 - name: Download Warp signing key
+  retries: 3
+  delay: 5
   ansible.builtin.get_url:
     url: https://releases.warp.dev/linux/keys/warp.asc
     dest: /usr/share/keyrings/warpdotdev.asc

@@ -4,6 +4,8 @@
     that: ansible_facts.architecture in neovim_architectures
 
 - name: Read the selected stable Neovim release
+  retries: 3
+  delay: 5
   ansible.builtin.uri:
     url: >-
       https://api.github.com/repos/neovim/neovim/releases/{{ 'latest' if neovim_release_version == 'latest' else 'tags/' ~ neovim_release_version }}
@@ -61,6 +63,8 @@
         mode: "0755"
 
     - name: Download and verify the official archive
+      retries: 3
+      delay: 5
       ansible.builtin.get_url:
         url: "{{ neovim_release_asset.browser_download_url }}"
         dest: "{{ neovim_release_path }}/archive.tar.gz"
