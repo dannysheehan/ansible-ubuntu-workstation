@@ -19,7 +19,9 @@ A private dotfiles repository and GitHub account are optional.
 ## Quick start
 
 On a new WSL distribution, start with the [WSL walkthrough](docs/wsl.md).
-It covers prerequisites, a local inventory, the first preview and the Zsh login.
+For encrypted GitHub CLI logins, review [Windows Hello and WSL keyring setup](docs/wsl.md#windows-hello-and-github-cli)
+**before the first preview**. The keyring is opt-in. You can install the
+workstation without a GitHub account, Windows Hello or 1Password.
 
 The controller needs Python 3.12+, venv, [uv](https://docs.astral.sh/uv/),
 Make and Git. The Ubuntu target needs Python 3, python3-apt and a sudo-capable

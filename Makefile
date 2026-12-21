@@ -8,7 +8,7 @@ ARGS ?=
 export VAGRANT_DEFAULT_PROVIDER ?= libvirt
 export VAGRANT_TARGET
 
-# ansible-core 2.22.1 imports deprecated DSA types even for local connections.
+# ansible-core 2.21.7 and 2.22.1 import DSA even on local runs (ansible/ansible#88014).
 # Remove when upstream drops the import. An explicit PYTHONWARNINGS takes priority.
 export PYTHONWARNINGS ?= ignore:DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.:UserWarning:ansible._internal._ssh._ssh_agent
 
@@ -96,6 +96,16 @@ provision-ubuntu-26-04-desktop: ## Re-run provisioning for the Ubuntu 26.04 desk
 	$(MAKE) provision VAGRANT_TARGET=ubuntu-26.04-desktop
 
 ANSIBLE_BIN ?= $(if $(wildcard .venv/bin/ansible-playbook),.venv/bin,$(dir $(shell command -v ansible-playbook)))
+
+# Use the controller warning policy and run only against this Ubuntu machine.
+# The keyring task has its own WSL kernel guard.
+.PHONY: github-credentials-check github-credentials-apply
+github-credentials-check: ## Preview local gh and WSL keyring prerequisites
+	$(ANSIBLE_BIN)/ansible-playbook -i localhost, -c local github-credentials.yml --check -e github_wsl_keyring_enabled=true $(ARGS)
+
+github-credentials-apply: ## Install local gh and WSL keyring prerequisites
+	$(ANSIBLE_BIN)/ansible-playbook -i localhost, -c local github-credentials.yml -e github_wsl_keyring_enabled=true $(ARGS)
+
 AI_INVENTORY ?= $(if $(filter file,$(origin INVENTORY)),inventory/hosts,$(INVENTORY))
 .PHONY: ai-status ai-check ai-install
 ai-status: ## Audit AI CLI paths and versions without installing

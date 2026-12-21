@@ -1,4 +1,10 @@
 ---
+- name: Prepare GitHub CLI and optional WSL credential storage
+  ansible.builtin.import_tasks: github-credentials.yml
+  when:
+    - "'gh' in cli_tools_packages"
+    - github_cli_prefer_vendor | default(false) | bool
+
 - name: Install CLI tools from APT
   ansible.builtin.apt:
     name: "{{ cli_tools_packages }}"

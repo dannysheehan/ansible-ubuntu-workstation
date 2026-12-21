@@ -7,6 +7,9 @@ For a separate Linux controller, go to [remote access](#windows-prerequisites-fo
 
 ## Local install from a fresh distribution
 
+If you want encrypted GitHub CLI credentials, start with the optional
+[Windows setup](#windows-hello-and-github-cli), then return here for Ubuntu.
+
 ### 1. Prepare Ubuntu
 
 Tested on Ubuntu 26.04 under WSL 2 on x86-64. Check that `uname -m` reports
@@ -75,6 +78,19 @@ make target-ping
 make target-plan
 ```
 
+**Optional GNOME Keyring.** Before the first `make target-check`, confirm
+`ps -p 1 -o comm=` reports `systemd` and `systemctl --user is-active dbus.socket`
+reports `active`. If needed, follow [Microsoft's systemd guide](https://learn.microsoft.com/en-us/windows/wsl/systemd).
+If no other password manager already provides the Linux Secret Service,
+uncomment or add this line once in `inventory/private/host_vars/localhost.yml`.
+
+```yaml
+github_wsl_keyring_enabled: true
+```
+
+Keep `gh` in your CLI package list and the vendor preference enabled.
+For remote provisioning, use the target's own host variables instead.
+
 To use the full repository defaults instead, set `TARGET=inventory/hosts`
 before running the checks. In either case expect only `localhost`, environment
 `wsl`, GUI and Snaps disabled, and Neovim from a release. Check the planned
@@ -133,6 +149,10 @@ helm diff version
 op --version
 ```
 
+If you opted into GNOME Keyring, continue with the
+[post-install checks](#check-storage-and-sign-in) in a local Ubuntu tab.
+The `op` command above checks the Linux CLI. Windows Hello uses `op.exe`.
+
 ### Optional personal configuration
 
 - Ansible installs chezmoi and preserves an existing `~/.zshrc`. Follow the
@@ -147,10 +167,102 @@ op --version
   The Ubuntu CLI alone does not supply the Windows signing agent. Verify the
   effective settings inside a personal checkout before signing a test commit.
 
+## Windows Hello and GitHub CLI
+
+**Optional.** Windows Hello unlocks the Windows 1Password app. GNOME Keyring
+stores GitHub CLI credentials inside Ubuntu. Connecting these two is a
+separate, optional dotfiles step. Ansible installs Linux prerequisites only.
+Git over SSH and commit signing have their own setup.
+
+### Before provisioning on Windows
+
+1. Set up Windows Hello under **Windows Settings → Accounts → Sign-in options**.
+   On a managed device follow your organisation's policy.
+2. Open and unlock the Windows 1Password desktop app. Under **Settings → Security**
+   enable [Unlock using Windows Hello](https://support.1password.com/windows-hello/).
+   Under **Settings → Developer** enable [Integrate with 1Password CLI](https://developer.1password.com/docs/cli/app-integration/).
+3. In **Windows PowerShell**, install the Windows CLI if missing. Open a new
+   terminal after installation so the updated PATH takes effect.
+
+```powershell
+winget install --id AgileBits.1Password.CLI --exact --source winget
+```
+
+4. In a **local Ubuntu WSL tab**, verify Windows interoperability and approve
+   the 1Password request. The vault check discards its output.
+
+```sh
+op.exe --version
+op.exe vault list >/dev/null && echo "Windows vault access OK"
+```
+
+If `op.exe` is missing, run `(Get-Command op.exe).Source` in a new PowerShell
+window. Check Windows PATH and WSL interoperability before continuing.
+If `op.exe whoami` says signed out, open the desktop app, check both settings,
+then try `op.exe signin` and repeat the vault check. Never share sign-in codes.
+For a fresh machine return to [Prepare Ubuntu](#1-prepare-ubuntu). For an
+existing one use the [targeted package update](#github-cli-and-encrypted-storage-on-an-existing-workstation).
+
+### Check storage and sign in
+
+Run in **Ubuntu** after provisioning. Expect gh 2.108 or newer, a working
+user bus and the installed tools. If the version is older, inspect
+`apt-cache policy gh` and the vendor preference below.
+
+```sh
+gh --version
+command -v secret-tool
+command -v gnome-keyring-daemon
+/usr/bin/python3 -c 'import dbus'
+systemctl --user is-active dbus.socket
+```
+
+If your dotfiles provide a 1Password keyring helper, follow their onboarding
+guide **before** signing in. Otherwise create and unlock a password-protected
+default collection with your Linux keyring manager. The public playbook
+does not provide shell functions or create a keyring password.
+
+Test storage with a disposable marker. Continue only if this prints
+`Storage OK`. If prompted, use the keyring password you chose. Never use
+a real token for this check.
+
+```sh
+(
+  marker=$(cat /proc/sys/kernel/random/uuid) || exit 1
+  printf %s "$marker" | secret-tool store --label="WSL storage test" wsl-check "$marker" || exit 1
+  trap 'secret-tool clear wsl-check "$marker"' EXIT
+  [ "$(secret-tool lookup wsl-check "$marker")" = "$marker" ] && echo "Storage OK"
+)
+```
+
+For the standard CLI path, sign in once per distribution from a local tab.
+Skip login if your helper already verified it. This example assumes GitHub.com
+and an existing SSH key. Use the browser link manually if it does not open.
+
+```sh
+gh auth login --hostname github.com --git-protocol ssh --skip-ssh-key --web
+gh auth status --active --hostname github.com
+gh api user --silent
+```
+
+Confirm [keyring storage and automatic token renewal](https://docs.github.com/en/github-cli/github-cli/authenticating-with-github-cli).
+If status shows `hosts.yml`, fix storage and sign in again. Never print the
+file or use `--show-token` for troubleshooting. Check for `GH_TOKEN` or
+`GITHUB_TOKEN` overrides without printing their values.
+
+### Test a restart
+
+Save work first. In **Windows PowerShell** run `wsl -l -v`, then
+`wsl --terminate Ubuntu` using the actual distribution name. This closes
+that distribution's jobs, tunnels and SSH sessions. Reopen Ubuntu, unlock
+the keyring as needed and repeat the status and API checks in two tabs.
+Verify `command gh api user --silent` before using tools that bypass shell
+functions. Restore any SSH tunnels afterwards.
+
 ## Windows prerequisites for remote use
 
 The remote path assumes an authorized private LAN, Windows 11 with WSL 2
-and systemd inside Ubuntu. Only follow the remaining sections if another
+and systemd inside Ubuntu. Use this section and the SSH steps below only if another
 computer will manage WSL over SSH.
 
 
@@ -247,3 +359,39 @@ Neovim. Review the package list and diffs before `make target-apply ARGS=-K`.
 The BECOME prompt expects the Ubuntu user's password. Run the preview again.
 GitHub authentication uses a separate key created inside WSL. Continue with
 [GitHub access](bootstrap.md#4-optional-github-access-from-the-target).
+
+## GitHub CLI and encrypted storage on an existing workstation
+
+The normal CLI role prefers the GitHub repository for `gh` alone at priority
+600. Ubuntu Pro can otherwise prefer an older build at 510. Set
+`github_cli_prefer_vendor: false` before provisioning to skip this policy.
+To undo an existing pin remove `/etc/apt/preferences.d/github-cli` manually.
+The optional `github_wsl_keyring_enabled` installs GNOME Keyring only on WSL.
+Enable it only with a functioning systemd user bus and no competing provider.
+
+After the GitHub APT repository is configured, update just the prerequisites
+on the local machine from the repository root. Use the controller virtual
+environment and your own interactive sudo prompt.
+
+```zsh
+make github-credentials-check ARGS=-K
+make github-credentials-apply ARGS=-K
+make github-credentials-check ARGS=-K
+gh --version
+apt-cache policy gh
+```
+
+Both Make targets use localhost only. The dedicated playbook opts into
+the vendor preference. No login, private key or token is managed by Ansible.
+A preview before the pin exists defers the version check until apply.
+Use a separate browser login per device. Verify Secret Service storage first.
+GitHub CLI can fall back to plaintext if the keyring fails.
+
+
+### Controller DSA import warning
+
+Use the Make targets above after `make setup`. Direct `ansible-playbook`
+commands bypass the Makefile's narrow filter for the
+[upstream SSH agent import warning](https://github.com/ansible/ansible/issues/88014).
+This can appear even on local connections. It does not indicate that a DSA
+key was used. Explicit `PYTHONWARNINGS` settings take precedence.
