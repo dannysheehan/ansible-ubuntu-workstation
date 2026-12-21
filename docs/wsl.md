@@ -1,9 +1,56 @@
 # Ubuntu on WSL 2
 
+## Pick a connection
+
 For a local install, run the commands below as your normal **Ubuntu user**
 inside WSL. The same distribution runs Ansible and receives the packages.
 You can skip SSH server setup, mirrored networking and Windows firewall changes.
 For a separate Linux controller, go to [remote access](#windows-prerequisites-for-remote-use).
+
+| Starting point | Where to continue |
+| --- | --- |
+| Replacing a distribution or starting on a new PC | [Prepare Windows](#prepare-windows-for-a-rebuild) |
+| Running Ansible inside Ubuntu | [Fresh local install](#local-install-from-a-fresh-distribution) |
+| Managing Ubuntu from a Linux controller | [Mirrored networking and SSH](#windows-prerequisites-for-remote-use) |
+| Already provisioned, only updating GitHub CLI and keyring packages | [Targeted update](#github-cli-and-encrypted-storage-on-an-existing-workstation) |
+
+## Prepare Windows for a rebuild
+
+In **PowerShell**, identify the distribution and verify the WSL version.
+
+```powershell
+wsl --version
+wsl --list --verbose
+```
+
+If replacing an existing distribution, save work first. Use its **exact**
+name below and choose a new file in an existing, protected backup directory.
+Terminating it stops its jobs and SSH sessions. The export can contain
+credentials, source code and private keys. On a work PC follow your
+organisation's storage and recovery policy.
+
+```powershell
+wsl --terminate Ubuntu
+wsl --export Ubuntu "D:\Backups\ubuntu-before-rebuild.tar"
+```
+
+Verify the export and retain the original until recovery is confirmed.
+Review unpushed commits, local configuration, signing keys and certificates
+before retiring it. Keep login and keyring state separate from a fresh
+installation. Restore individual files after review.
+
+For a **new** distribution, choose the Ubuntu name offered on this PC.
+Replace the example below if necessary. Skip installation if your desired
+distribution is already present. See [Microsoft's WSL commands](https://learn.microsoft.com/en-us/windows/wsl/basic-commands).
+
+```powershell
+wsl --list --online
+wsl --install -d Ubuntu-26.04
+wsl --list --verbose
+```
+
+Complete first launch, create a normal Ubuntu user and confirm the
+distribution shows version `2`. Continue in Windows Terminal on this PC.
 
 ## Local install from a fresh distribution
 
@@ -47,6 +94,10 @@ uv --version
 
 Keep the checkout in the Linux home directory. The public HTTPS clone
 requires no GitHub account. If you already have a checkout, start with `cd`.
+If your workplace uses an approved archive, extract the playbook into a
+new Linux directory and run `make setup` from the directory containing the
+Makefile. Use that directory in subsequent steps. The playbook and your
+dotfiles are separate sources.
 
 ```sh
 mkdir -p ~/PROJECTS
@@ -74,8 +125,6 @@ if [ ! -e inventory/private/host_vars/localhost.yml ]; then
   cp inventory/examples/wsl-local.yml inventory/private/host_vars/localhost.yml
 fi
 export TARGET=inventory/private/local.ini
-make target-ping
-make target-plan
 ```
 
 **Optional GNOME Keyring.** Before the first `make target-check`, confirm
@@ -92,7 +141,15 @@ Keep `gh` in your CLI package list and the vendor preference enabled.
 For remote provisioning, use the target's own host variables instead.
 
 To use the full repository defaults instead, set `TARGET=inventory/hosts`
-before running the checks. In either case expect only `localhost`, environment
+before running the checks. That inventory will not load your private
+`localhost.yml`. Keep `inventory/private/local.ini` for the keyring option.
+
+```sh
+make target-ping
+make target-plan
+```
+
+In either case expect only `localhost`, environment
 `wsl`, GUI and Snaps disabled, and Neovim from a release. Check the planned
 package list. AI tools and automatic dotfile deployment are opt-in.
 
@@ -149,23 +206,46 @@ helm diff version
 op --version
 ```
 
-If you opted into GNOME Keyring, continue with the
-[post-install checks](#check-storage-and-sign-in) in a local Ubuntu tab.
 The `op` command above checks the Linux CLI. Windows Hello uses `op.exe`.
+Before the first GitHub CLI sign-in, choose the account setup below.
+If you only need the base workstation, you can stop here.
 
 ### Optional personal configuration
 
-- Ansible installs chezmoi and preserves an existing `~/.zshrc`. Follow the
-  [dotfiles guide](bootstrap.md#6-optional-chezmoi-setup) to preview your
-  source and run `chezmoi verify` after applying. Skip this if already managed.
-- For a private checkout, unlock your [WSL GitHub key](bootstrap.md#4-optional-github-access-from-the-target)
-  in the WSL terminal. An SSH provisioning session may lack your login agent.
-- Git authentication and commit signing are separate. To reuse a 1Password
-  signing key, follow the [Windows WSL signing guide](https://developer.1password.com/docs/ssh/integrations/wsl/).
-  Use the WSL-specific signing program from the Windows app in the appropriate
-  [Git identity](bootstrap.md#5-choose-a-git-author-and-optional-signing-key).
-  The Ubuntu CLI alone does not supply the Windows signing agent. Verify the
-  effective settings inside a personal checkout before signing a test commit.
+Complete these in a local WSL tab, in order. Skip the steps you do not use.
+On a managed PC use only approved accounts, archives, keys and vaults.
+
+1. **GitHub SSH access.** If you clone over SSH, use `make identity-key`
+   from this repository. Follow [GitHub key registration and verification](bootstrap.md#4-optional-github-access-from-the-target)
+   to add the public authentication key, load it in the WSL agent and test
+   `ssh -T git@github.com`. A remote provisioning session may lack that agent.
+   You can do this before setting up GitHub CLI.
+2. **Dotfiles.** Ansible installs chezmoi and preserves an existing
+   `~/.zshrc`. Follow the [clone or reviewed archive instructions](bootstrap.md#6-optional-chezmoi-setup).
+   Configure any work profile required by your source **before** applying.
+   Verify `chezmoi source-path`, review `chezmoi diff`, then run `chezmoi apply`
+   and `chezmoi verify`. Open a fresh Zsh tab. Skip this if already managed.
+3. **Author and signing.** Follow [Git identity and signing](bootstrap.md#5-choose-a-git-author-and-optional-signing-key).
+   Use the [Windows WSL signing program](https://developer.1password.com/docs/ssh/integrations/wsl/)
+   for a 1Password signing key. The Ubuntu CLI alone does not supply it.
+   Check each author inside an actual checkout and test signing locally.
+4. **GitHub CLI.** If using encrypted storage, go to
+   [storage checks and login](#check-storage-and-sign-in). Initialise your
+   chosen keyring integration before `gh auth login`. Finish with the
+   [restart and second-tab test](#test-a-restart).
+
+### Optional tools after the base play
+
+Return to the playbook directory and restore `export TARGET=inventory/private/local.ini`
+if you opened a new shell. Keep your selections in the same private host file.
+
+- [CLI, Git, security, networking and containers](workstation-tools.md)
+  covers the extra package groups and Socket aliases. If using Docker Desktop,
+  enable integration for the new distribution in Windows before testing it.
+- [Kubernetes, GitOps and Argo clients](cluster-tools.md) includes checks
+  that work without connecting to a cluster.
+- [AI tools](../roles/ai_tools/README.md) use `export AI_INVENTORY="$TARGET"`.
+  Review the selection and run `make ai-check` before installing.
 
 ## Windows Hello and GitHub CLI
 
@@ -261,9 +341,9 @@ functions. Restore any SSH tunnels afterwards.
 
 ## Windows prerequisites for remote use
 
-The remote path assumes an authorized private LAN, Windows 11 with WSL 2
-and systemd inside Ubuntu. Use this section and the SSH steps below only if another
-computer will manage WSL over SSH.
+The remote path assumes an authorized private LAN, Windows 11 22H2 or later
+for mirrored networking, WSL 2 and systemd inside Ubuntu. Use this section
+and the SSH steps below only if another computer will manage WSL over SSH.
 
 
 Check `wsl --version` and `wsl --list --verbose` in PowerShell. If appropriate
@@ -384,8 +464,9 @@ apt-cache policy gh
 Both Make targets use localhost only. The dedicated playbook opts into
 the vendor preference. No login, private key or token is managed by Ansible.
 A preview before the pin exists defers the version check until apply.
-Use a separate browser login per device. Verify Secret Service storage first.
-GitHub CLI can fall back to plaintext if the keyring fails.
+Use a separate browser login per device. GitHub CLI can fall back to
+plaintext if the keyring fails. Continue with [account setup](#optional-personal-configuration)
+and the [storage checks](#check-storage-and-sign-in).
 
 
 ### Controller DSA import warning
