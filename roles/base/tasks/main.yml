@@ -181,6 +181,8 @@
     {{ base_version_file_option }}
     {{ base_checksum_option }}
   loop: "{{ base_github_releases }}"
+  retries: 3
+  delay: 5
   register: base_app_install
   changed_when: base_app_install.stdout != ""
   become: false

@@ -210,6 +210,27 @@ The `op` command above checks the Linux CLI. Windows Hello uses `op.exe`.
 Before the first GitHub CLI sign-in, choose the account setup below.
 If you only need the base workstation, you can stop here.
 
+### Connection reset during a download
+
+APT signing key and policy downloads, Neovim release requests and each
+`gh-release-install` item get up to three retries, five seconds apart.
+An existing key can still trigger a request to check for updates.
+If all attempts fail, test the exact public URL from the error inside WSL.
+For example, compare an ordinary request with one using sudo, since the
+repository tasks run as root and may have different proxy settings.
+
+```sh
+url=https://apt.releases.hashicorp.com/gpg
+curl -fsSL --max-time 20 -o /dev/null -w '%{http_code}\n' "$url"
+sudo curl -fsSL --max-time 20 -o /dev/null -w '%{http_code}\n' "$url"
+```
+
+Expect HTTP 200. If only sudo fails, check the proxy settings available to
+root. If both fail repeatedly, check the VPN and ask IT about access to
+the failing hostname and any required corporate CA. Keep TLS verification
+enabled. Once connectivity returns, rerun `make target-apply ARGS=-K`
+with the same inventory.
+
 ### Optional personal configuration
 
 Complete these in a local WSL tab, in order. Skip the steps you do not use.

@@ -5,6 +5,8 @@
     microsoft_prod_override: "{{ (apt_repositories_microsoft_prod_overrides | default({})).get(microsoft_distribution_release, {}) }}"
     microsoft_prod_key_url: "{{ microsoft_prod_override.key_url | default('https://packages.microsoft.com/keys/microsoft.asc') }}"
     microsoft_prod_key_path: "{{ microsoft_prod_override.key_path | default('/usr/share/keyrings/microsoft.asc') }}"
+  retries: 3
+  delay: 5
   ansible.builtin.get_url:
     url: "{{ microsoft_prod_key_url }}"
     dest: "{{ microsoft_prod_key_path }}"

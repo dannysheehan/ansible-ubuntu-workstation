@@ -1,5 +1,7 @@
 ---
 - name: Add Helm apt repository key
+  retries: 3
+  delay: 5
   ansible.builtin.get_url:
     url: https://packages.buildkite.com/helm-linux/helm-debian/gpgkey
     dest: /usr/share/keyrings/helm.asc

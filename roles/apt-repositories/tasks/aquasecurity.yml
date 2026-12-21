@@ -1,5 +1,7 @@
 ---
 - name: Add Trivy apt repository key
+  retries: 3
+  delay: 5
   ansible.builtin.get_url:
     url: https://aquasecurity.github.io/trivy-repo/deb/public.key
     dest: /usr/share/keyrings/trivy.asc
