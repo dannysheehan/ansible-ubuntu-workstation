@@ -65,7 +65,7 @@ controller and the remote target have different home directories. Inspect
 host selection before applying anything.
 
 ```sh
-.venv/bin/ansible-playbook -i "$TARGET" playbook.yaml --list-hosts
+make target-check TARGET="$TARGET" ARGS=--list-hosts
 make target-ping
 make target-check
 ```

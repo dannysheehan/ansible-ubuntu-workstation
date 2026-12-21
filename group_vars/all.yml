@@ -217,3 +217,8 @@ cluster_requested: >-
 # Select utilities separately so work hosts never scan sessions by default.
 ai_utilities_enabled: false
 ai_utilities_selected: []
+
+# Ubuntu Pro may prefer an older security build over the upstream gh package.
+github_cli_prefer_vendor: true
+# Only enable on WSL with a user bus and no other Secret Service provider.
+github_wsl_keyring_enabled: false
