@@ -131,54 +131,240 @@ Clone privately in the target terminal before using Ansible's directory mode.
 
 ## 5. Choose a Git author and optional signing key
 
-Authentication controls push access. Author settings determine the name and
-email in a commit. Signing proves possession of a separate signing key.
-On a single-identity device use `git config --global user.name "Your Name"`
-and `git config --global user.email "you@example.org"`. On a mixed-use
-machine, set identities in separate files instead.
+Configure the author even if you skip signing. Choose one signing method
+per identity, [1Password SSH](#personal-ssh-signing-with-1password),
+[OpenSSH](#personal-ssh-signing-with-openssh-alone) or
+[OpenPGP](#work-signing-with-openpgp), then [test locally](#test-before-enabling-automatic-signing).
+If your dotfiles manage directory rules, apply those rules before the test.
+
+Push access, authorship and signing are separate. Check the commit
+separately to see who it names and which key signed it.
+
+| Question | What controls it |
+|---|---|
+| Can I clone and push? | The SSH authentication key or HTTPS credential for the remote |
+| Which account does `gh` use? | The GitHub CLI login or a token override |
+| Whose name and email appear in history? | Git's author and committer settings, possibly overridden by the environment |
+| Which key signs a commit? | `user.signingkey` and `gpg.format` for the committer |
+
+Use a separate SSH login key per device. If policy permits, reuse one
+1Password signing key for a personal identity across approved devices.
+Use a different signing key for work. A signing key proves control of that
+key. Review the email separately, especially on a shared computer.
+
+### Choose the name and email
+
+For GitHub, choose a [verified address](https://docs.github.com/en/account-and-profile/how-tos/email-preferences/setting-your-commit-email-address) on the intended account. For privacy,
+copy the exact [GitHub noreply address](https://github.com/settings/emails)
+shown under **Settings → Emails**. A private repository can still expose
+commit metadata if you later publish its history. A new email setting
+affects future commits only. For work use the approved name and email.
+
+Replace the examples before running these commands. Create only the
+identities you need on this machine. Keep both files local.
 
 ```sh
 git config --file ~/.gitconfig-personal user.name "Personal Name"
 git config --file ~/.gitconfig-personal user.email "personal@example.org"
+```
+
+```sh
 git config --file ~/.gitconfig-work user.name "Work Name"
 git config --file ~/.gitconfig-work user.email "work@example.org"
 ```
 
-Merge these rules into your Git configuration only if your dotfiles do not
-already provide them. Adjust the directory names for your checkouts.
+### Select by checkout location
+
+On a single-identity machine you can use `git config --global user.name`
+and `git config --global user.email` with your own values instead. If you
+choose that approach, use `--global` in place of `--file FILE` throughout
+the signing examples. Skip the directory rules in that case.
+
+If your dotfiles already supply these rules, skip this block. Otherwise,
+merge it into `~/.gitconfig`, adapting the directories for your projects.
+Do not overwrite existing credential helpers. Move any catch-all name,
+email and signing settings into the appropriate identity file.
 
 ```gitconfig
 [user]
     useConfigOnly = true
-[includeIf "gitdir:~/dotfiles/.git"]
+[includeIf "gitdir:~/PROJECTS/"]
     path = ~/.gitconfig-personal
 [includeIf "gitdir:~/PERSONAL/"]
     path = ~/.gitconfig-personal
+[includeIf "gitdir:~/dotfiles/.git"]
+    path = ~/.gitconfig-personal
 [includeIf "gitdir:~/WORK/"]
+    path = ~/.gitconfig-work
+[includeIf "gitdir:~/GITHUB/"]
     path = ~/.gitconfig-work
 ```
 
-A standalone identity file does nothing until Git includes it. Check inside
-a real repository with `git config --show-origin --get-all user.email` and
-`git var GIT_AUTHOR_IDENT`. Later global, repository or environment settings
-can override the expected author. Keep credential helpers local.
+Git evaluates the [conditional includes](https://git-scm.com/docs/git-config#_conditional_includes)
+against the repository's Git directory. A standalone identity file has no
+effect until included. Repository-local settings and later global values
+can override a match. With no matching identity or other configured author,
+`user.useConfigOnly` prevents Git from guessing.
 
-For optional [SSH or GPG signing](https://docs.github.com/en/authentication/managing-commit-signature-verification/telling-git-about-your-signing-key),
-register the signing public key with your Git host and configure the matching
-identity's `gpg.format` and `user.signingkey`. Test a signed commit with
-`git commit -S` in a disposable repository before enabling `commit.gpgsign`.
-Never distribute private signing keys in a playbook or dotfiles checkout.
+### Check the effective identity
 
-For example, with a dedicated signing key loaded in your SSH agent, run
-these commands inside a disposable checkout under `~/PERSONAL/`. Substitute
-your signing public key path. Enable automatic signing only if the test succeeds.
+Run these inside an actual checkout for each identity. Check both names and
+emails before signing. Optional keys print nothing when unset.
+
+```sh
+git var GIT_AUTHOR_IDENT
+git var GIT_COMMITTER_IDENT
+git config --show-origin --get-all user.email
+git config --show-origin --get user.signingkey
+git config --show-origin --get gpg.format
+git config --show-origin --get gpg.ssh.program
+git config --show-origin --get commit.gpgsign
+```
+
+### Personal SSH signing with 1Password
+
+1. Check `git --version` for Git 2.34 or later. In the 1Password desktop
+   app, open your existing signing item. For a new identity choose [New
+   Item → SSH Key](https://developer.1password.com/docs/ssh/manage-keys/), generate an Ed25519 key where permitted, give it a
+   distinct signing label and save it in the appropriate vault. Enable the
+   [1Password SSH agent](https://developer.1password.com/docs/ssh/agent/)
+   under Developer and confirm the key is available.
+2. Copy only the **public key**. In the intended GitHub account open
+   [Settings → SSH and GPG keys](https://github.com/settings/keys), choose
+   **New SSH key**, set **Key type → Signing key**, paste it and save.
+   Register once per key. Never paste a private key into Git configuration,
+   GitHub or a repository.
+3. Open the SSH key item in 1Password and select
+   [Configure Commit Signing → Copy Snippet](https://developer.1password.com/docs/ssh/git-commit-signing/).
+   Take the public key and program path from this machine's snippet.
+   Avoid global automatic configuration on machines with several identities.
+   Leave automatic signing off until the test below succeeds.
+
+Run only the block for your platform. Continue when you see `Signer found`.
+If the path differs, use the path supplied by your installed app.
+
+**Ubuntu desktop** with the standard 1Password package
+
+```sh
+signer=/opt/1Password/op-ssh-sign
+test -x "$signer" && echo "Signer found"
+```
+
+**Ubuntu on WSL** uses Linux Git and a helper from the Windows desktop
+app. In **Configure Commit Signing**, select **Configure for Windows
+Subsystem for Linux (WSL)** before copying the snippet. Use its exact
+`gpg.ssh.program` value. For example, replace `WINDOWS_USER` below with
+your Windows profile directory on a current MSIX installation.
+
+```sh
+signer='/mnt/c/Users/WINDOWS_USER/AppData/Local/Microsoft/WindowsApps/op-ssh-sign-wsl.exe'
+test -x "$signer" && echo "Signer found"
+```
+
+The [WSL signer path](https://developer.1password.com/docs/ssh/integrations/wsl/)
+changed in 1Password for Windows 8.11.18. If the check fails, recopy the
+snippet after checking Windows interoperability. Keep Git transport settings
+separate. Changing `core.sshCommand` to `ssh.exe` also changes which SSH
+client and configuration Git uses for network access.
+
+Replace the entire public key example and set `signer` to your verified
+program path in the same terminal. Keep the quotes around paths with spaces.
+
+```sh
+identity="$HOME/.gitconfig-personal"
+git config --file "$identity" gpg.format ssh
+git config --file "$identity" gpg.ssh.program "$signer"
+git config --file "$identity" user.signingkey 'ssh-ed25519 REPLACE_WITH_PUBLIC_KEY'
+```
+
+For an approved work SSH key, repeat with `identity="$HOME/.gitconfig-work"`
+and the work public key.
+
+### Personal SSH signing with OpenSSH alone
+
+If you use a dedicated signing key in your SSH agent, skip the 1Password
+steps. Register its public key as a signing key with your Git host.
+Substitute the actual signing public key path below. Leave `gpg.ssh.program`
+unset for the default SSH signer. Check for inherited overrides.
 
 ```sh
 git config --file ~/.gitconfig-personal gpg.format ssh
 git config --file ~/.gitconfig-personal user.signingkey "$HOME/.ssh/id_ed25519_signing.pub"
-git commit --allow-empty -S -m "Test signing" &&
-  git config --file ~/.gitconfig-personal commit.gpgsign true
 ```
+
+Continue with the [disposable signing test](#test-before-enabling-automatic-signing).
+Enable automatic signing only after verification succeeds.
+
+### Work signing with OpenPGP
+
+If your organisation requires OpenPGP, follow its key provisioning or
+smart-card process. Keep this signing configuration in the work file.
+Find the **full fingerprint** of the approved signing identity locally.
+
+```sh
+gpg --list-secret-keys --keyid-format long --fingerprint
+git config --file ~/.gitconfig-work gpg.format openpgp
+git config --file ~/.gitconfig-work user.signingkey "REPLACE_WITH_FULL_FINGERPRINT"
+```
+
+Confirm the work email matches a key identity. Register the public key with
+your approved Git host. For GitHub follow the
+[GPG registration guide](https://docs.github.com/en/authentication/managing-commit-signature-verification/adding-a-gpg-key-to-your-github-account).
+Use only the public export from `gpg --armor --export FINGERPRINT`.
+Keep corporate keys and addresses off personal machines.
+
+### Test before enabling automatic signing
+
+Run the following in one terminal. For work replace `PERSONAL` with `WORK`
+in the first line. The test uses a new repository with no remote. Check the
+two identities and signing key before proceeding. Stop if any command fails
+or the selected identity is wrong.
+
+```sh
+parent="$HOME/PERSONAL"
+mkdir -p "$parent"
+trial=$(mktemp -d "$parent/signing-test.XXXXXXXX")
+git init -q "$trial"
+git -C "$trial" var GIT_AUTHOR_IDENT
+git -C "$trial" var GIT_COMMITTER_IDENT
+git -C "$trial" config --show-origin --get user.signingkey
+git -C "$trial" config --show-origin --get gpg.format
+```
+
+```sh
+git -C "$trial" commit --allow-empty -S -m "Test commit signing"
+git -C "$trial" log -1 --format=fuller
+```
+
+Approve the expected prompt. For **SSH** verification, replace the email
+and public key below with the signer you independently trust. This file
+belongs to the test repository only. For an OpenSSH file-based setup paste
+the contents of the public `.pub` file.
+
+```sh
+printf '%s\n' 'personal@example.org ssh-ed25519 REPLACE_WITH_PUBLIC_KEY' > "$trial/.git/allowed_signers"
+git -C "$trial" -c gpg.ssh.program=ssh-keygen \
+  -c gpg.ssh.allowedSignersFile="$trial/.git/allowed_signers" verify-commit HEAD
+```
+
+For **OpenPGP** run `git -C "$trial" verify-commit HEAD` and check the
+reported key against the approved fingerprint. After successful verification
+enable automatic signing **only for the identity you tested**. Choose one.
+
+```sh
+git config --file ~/.gitconfig-personal commit.gpgsign true
+```
+
+```sh
+git config --file ~/.gitconfig-work commit.gpgsign true
+```
+
+Confirm `git -C "$trial" config --show-origin --get commit.gpgsign` reports
+the intended file and `true`. You can now remove the disposable test folder
+after checking its path. On your next normal push inspect the exact commit
+on GitHub and open the [Verified badge](https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification)
+for details. Local SSH verification uses your allowed signers file. GitHub
+uses the public signing keys registered with the account.
 
 ## 6. Optional chezmoi setup
 

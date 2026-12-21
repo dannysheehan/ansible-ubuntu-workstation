@@ -13,7 +13,7 @@ A private dotfiles repository and GitHub account are optional.
 | --- | --- |
 | Ubuntu on this computer | Quick start below |
 | Remote Linux desktop or server | [SSH bootstrap](docs/bootstrap.md) and [environment selection](docs/reference.md#provisioning-desktops-over-ssh) |
-| Windows with Ubuntu WSL | [Local install from scratch](docs/wsl.md#local-install-from-a-fresh-distribution) or [remote access](docs/wsl.md#windows-prerequisites-for-remote-use) |
+| Windows with Ubuntu WSL | [Rebuild](docs/wsl.md#prepare-windows-for-a-rebuild), [local install from scratch](docs/wsl.md#local-install-from-a-fresh-distribution) or [remote access](docs/wsl.md#windows-prerequisites-for-remote-use) |
 | Test without provisioning your computer | [Disposable Vagrant machines](docs/reference.md#vagrant-testing) |
 
 ## Quick start
@@ -54,6 +54,7 @@ on the target. The older `make check` and `make apply` targets start Vagrant.
 
 ## Customize and maintain
 
+- [Personal and work Git identities](docs/bootstrap.md#5-choose-a-git-author-and-optional-signing-key) covers email privacy, signing keys and a disposable verification test.
 - [Bootstrap sequence](docs/bootstrap.md) covers controller SSH, GitHub authentication, Git authors, signing and optional dotfiles.
 - [Configuration and operations](docs/reference.md) covers environment overrides, package groups, testing and maintenance.
 - [Chezmoi](CHEZMOI.md) explains editable templates and conflict recovery.
