@@ -141,7 +141,7 @@ Push access, authorship and signing are separate. Check the commit
 separately to see who it names and which key signed it.
 
 | Question | What controls it |
-|---|---|
+| --- | --- |
 | Can I clone and push? | The SSH authentication key or HTTPS credential for the remote |
 | Which account does `gh` use? | The GitHub CLI login or a token override |
 | Whose name and email appear in history? | Git's author and committer settings, possibly overridden by the environment |

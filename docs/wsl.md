@@ -8,7 +8,7 @@ You can skip SSH server setup, mirrored networking and Windows firewall changes.
 For a separate Linux controller, go to [remote access](#windows-prerequisites-for-remote-use).
 
 | Starting point | Where to continue |
-|---|---|
+| --- | --- |
 | Replacing a distribution or starting on a new PC | [Prepare Windows](#prepare-windows-for-a-rebuild) |
 | Running Ansible inside Ubuntu | [Fresh local install](#local-install-from-a-fresh-distribution) |
 | Managing Ubuntu from a Linux controller | [Mirrored networking and SSH](#windows-prerequisites-for-remote-use) |
