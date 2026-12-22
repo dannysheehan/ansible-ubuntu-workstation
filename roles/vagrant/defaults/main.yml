@@ -1,9 +1,6 @@
 ---
 vagrant_workstation_enabled: false
 
-vagrant_workstation_repository_url: https://apt.releases.hashicorp.com
-vagrant_workstation_repository_key_url: https://apt.releases.hashicorp.com/gpg
-
 vagrant_workstation_packages:
   - build-essential
   - libvirt-clients

@@ -1,0 +1,96 @@
+---
+- name: Exercise 1Password source migration in a disposable directory
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  handlers:
+    - name: Update apt cache
+      ansible.builtin.set_fact:
+        refresh_requested: true
+  tasks:
+    - name: Create a temporary sources directory
+      ansible.builtin.tempfile:
+        state: directory
+      register: fixture
+
+    - name: Exercise a legacy installation and a clean second run
+      vars:
+        apt_repositories_source_dir: "{{ fixture.path }}"
+      block:
+        - name: Simulate the previous deb822_repository output
+          ansible.builtin.copy:
+            dest: "{{ fixture.path }}/onepassword.sources"
+            mode: "0644"
+            content: |
+              Architectures: amd64
+              Components: main
+              X-Repolib-Name: onepassword
+              Signed-By: /usr/share/keyrings/1password-archive-keyring.gpg
+              Suites: stable
+              Types: deb
+              URIs: https://downloads.1password.com/linux/debian/amd64
+
+        - name: Preview without writing the new source
+          ansible.builtin.include_tasks:
+            file: ../roles/apt-repositories/tasks/onepassword-source.yml
+            apply:
+              check_mode: true
+
+        - name: Ensure preview kept the old source only
+          ansible.builtin.assert:
+            that:
+              - (fixture.path ~ '/onepassword.sources') is file
+              - (fixture.path ~ '/1password.sources') is not file
+
+        - name: Migrate the existing source
+          ansible.builtin.include_tasks: ../roles/apt-repositories/tasks/onepassword-source.yml
+
+        - name: Consume the first run notification
+          ansible.builtin.meta: flush_handlers
+
+        - name: Verify the resulting source and refresh request
+          ansible.builtin.assert:
+            that:
+              - refresh_requested
+              - (fixture.path ~ '/onepassword.sources') is not file
+              - (fixture.path ~ '/1password.sources') is file
+
+        - name: Reset refresh signal
+          ansible.builtin.set_fact:
+            refresh_requested: false
+
+        - name: Run again
+          ansible.builtin.include_tasks: ../roles/apt-repositories/tasks/onepassword-source.yml
+
+        - name: Check for additional notifications
+          ansible.builtin.meta: flush_handlers
+
+        - name: Require an unchanged second run
+          ansible.builtin.assert:
+            that: not refresh_requested
+
+        - name: Simulate a custom legacy file
+          ansible.builtin.copy:
+            dest: "{{ fixture.path }}/onepassword.sources"
+            content: "# Managed locally\n"
+            mode: "0600"
+
+        - name: Verify migration refuses to remove custom sources
+          block:
+            - name: Attempt migration with a custom source
+              ansible.builtin.include_tasks: ../roles/apt-repositories/tasks/onepassword-source.yml
+
+            - name: Fail if the custom source was accepted
+              ansible.builtin.fail:
+                msg: Custom source accepted
+          rescue:
+            - name: Confirm the guard stopped migration and preserved the file
+              ansible.builtin.assert:
+                that:
+                  - "'Review onepassword.sources' in ansible_failed_result.results[1].msg"
+                  - "lookup('file', fixture.path ~ '/onepassword.sources') == '# Managed locally'"
+      always:
+        - name: Remove the temporary directory
+          ansible.builtin.file:
+            path: "{{ fixture.path }}"
+            state: absent

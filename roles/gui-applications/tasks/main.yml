@@ -10,7 +10,11 @@
     - gui_apps_apt_packages | length > 0
 
 - name: Install 1Password desktop app
-  ansible.builtin.include_tasks: onepassword-gui.yml
+  ansible.builtin.apt:
+    name: 1password
+    state: present
+    cache_valid_time: 3600
+  become: true
   when:
     - onepassword_enabled | bool
     - workstation_install_gui_apps | bool
