@@ -21,6 +21,7 @@
             exit 1
           args:
             executable: /bin/bash
+          check_mode: false
           register: workstation_display_manager_check
           changed_when: false
           failed_when: false

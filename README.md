@@ -12,6 +12,7 @@ A private dotfiles repository and GitHub account are optional.
 | Situation | Guide |
 | --- | --- |
 | Ubuntu on this computer | Quick start below |
+| APT conflicts, preview differences or desktop issues | [Troubleshooting](docs/troubleshooting.md) |
 | Remote Linux desktop or server | [SSH bootstrap](docs/bootstrap.md) and [environment selection](docs/reference.md#provisioning-desktops-over-ssh) |
 | Windows with Ubuntu WSL | [Rebuild](docs/wsl.md#prepare-windows-for-a-rebuild), [local install from scratch](docs/wsl.md#local-install-from-a-fresh-distribution) or [remote access](docs/wsl.md#windows-prerequisites-for-remote-use) |
 | Test without provisioning your computer | [Disposable Vagrant machines](docs/reference.md#vagrant-testing) |

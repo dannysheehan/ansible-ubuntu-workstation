@@ -26,16 +26,18 @@
           insync_distribution_release,
         )
       }}
-  ansible.builtin.deb822_repository:
-    name: insync
-    types: deb
-    uris: "https://apt.insync.io/{{ ansible_facts.distribution | lower }}"
-    suites: "{{ insync_repository_suite }}"
-    components:
-      - non-free
-      - contrib
-    architectures: amd64
-    signed_by: /usr/share/keyrings/insync.gpg
-    state: present
+  # The installer greps for the literal HTTP URL before adding insync.list.
+  # Keep its detection marker in a comment and the active URI on HTTPS.
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/insync.sources
+    mode: "0644"
+    content: |
+      # Replaces http://apt.insync.io
+      Types: deb
+      URIs: https://apt.insync.io/{{ ansible_facts.distribution | lower }}
+      Suites: {{ insync_repository_suite }}
+      Components: non-free contrib
+      Architectures: amd64
+      Signed-By: /usr/share/keyrings/insync.gpg
   become: true
   notify: Update apt cache

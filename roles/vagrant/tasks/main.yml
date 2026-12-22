@@ -53,4 +53,4 @@
       become: false
       when:
         - not ansible_check_mode
-        - item not in vagrant_workstation_plugin_list.stdout
+        - item not in (vagrant_workstation_plugin_list.stdout_lines | map('split') | select | map('first') | list)

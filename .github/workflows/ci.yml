@@ -62,6 +62,7 @@ jobs:
         run: |
           command -v zsh || sudo apt-get install -y zsh
           python3 tests/identity.py
+          ansible-playbook -i localhost, tests/apt-migration.yml
           ansible-playbook -i inventory/examples/wsl.ini --syntax-check workstation-plan.yml
 
       - name: Run ansible-lint
