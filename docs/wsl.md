@@ -124,10 +124,14 @@ fi
 if [ ! -e inventory/private/host_vars/localhost.yml ]; then
   cp inventory/examples/wsl-local.yml inventory/private/host_vars/localhost.yml
 fi
-export TARGET=inventory/private/local.ini
+if [ ! -e Makefile.local ]; then
+  printf '%s\n' 'TARGET := inventory/private/local.ini' > Makefile.local
+fi
+make inventory
+make doctor
 ```
 
-**Optional GNOME Keyring.** Before the first `make target-check`, confirm
+**Optional GNOME Keyring.** Before the first `make check`, confirm
 `ps -p 1 -o comm=` reports `systemd` and `systemctl --user is-active dbus.socket`
 reports `active`. If needed, follow [Microsoft's systemd guide](https://learn.microsoft.com/en-us/windows/wsl/systemd).
 If no other password manager already provides the Linux Secret Service,
@@ -140,13 +144,13 @@ github_wsl_keyring_enabled: true
 Keep `gh` in your CLI package list and the vendor preference enabled.
 For remote provisioning, use the target's own host variables instead.
 
-To use the full repository defaults instead, set `TARGET=inventory/hosts`
-before running the checks. That inventory will not load your private
-`localhost.yml`. Keep `inventory/private/local.ini` for the keyring option.
+Confirm that doctor shows `inventory/private/local.ini` and a local connection.
+If you already had a Makefile.local, review its TARGET. The default
+`inventory/hosts` uses a different host variables directory.
 
 ```sh
-make target-ping
-make target-plan
+make ping
+make plan
 ```
 
 In either case expect only `localhost`, environment
@@ -154,12 +158,12 @@ In either case expect only `localhost`, environment
 package list. AI tools and automatic dotfile deployment are opt-in.
 
 ```sh
-make target-check ARGS=-K
+make check ARGS=-K
 ```
 
 At `BECOME password` enter your Ubuntu sudo password. The preview reports
-proposed changes. Keep the terminal open so `TARGET` and `PATH` stay set.
-The older `make check` and `make apply` commands target Vagrant.
+proposed changes. Make reads the saved target on each invocation.
+Use `make vagrant-check` only for disposable Vagrant machines.
 
 ## First preview
 
@@ -173,15 +177,16 @@ If the dependency is absent the preview lists deferred repositories. To see
 the source diffs before applying, optionally run `sudo apt-get install python3-debian`
 on the target and repeat the preview. When sources change, the preview lists
 vendor packages pending the first real APT refresh. After applying, run
-`make target-check ARGS=-K` with the same TARGET to check actual package state.
+`make check ARGS=-K` with the same TARGET to check actual package state.
 
 ## Apply and verify
 
 After reviewing the preview, run the following with the same inventory.
 
 ```sh
-make target-apply ARGS=-K
-make target-check ARGS=-K
+make apply ARGS=-K
+make smoke
+make check ARGS=-K
 ```
 
 Check for `failed=0` and `unreachable=0`. On the repeat preview, investigate
@@ -189,13 +194,12 @@ unexpected changes. Some downloads and the Helm plugin run only on apply.
 After a failure, fix the first failed task and repeat the apply with the same
 inventory. A fresh clone is unnecessary.
 
-Open another Ubuntu terminal to pick up the new Zsh login shell. Restore the
-exports when returning to this checkout. Adjust TARGET if you chose defaults.
+Open another Ubuntu terminal to pick up the new Zsh login shell. The checkout remembers the inventory.
 
 ```sh
 cd ~/PROJECTS/ansible-ubuntu-workstation
 export PATH="$HOME/.local/bin:$PATH"
-export TARGET=inventory/private/local.ini
+make doctor
 echo "$SHELL"
 zsh --version
 nvim --version
@@ -228,7 +232,7 @@ sudo curl -fsSL --max-time 20 -o /dev/null -w '%{http_code}\n' "$url"
 Expect HTTP 200. If only sudo fails, check the proxy settings available to
 root. If both fail repeatedly, check the VPN and ask IT about access to
 the failing hostname and any required corporate CA. Keep TLS verification
-enabled. Once connectivity returns, rerun `make target-apply ARGS=-K`
+enabled. Once connectivity returns, rerun `make apply ARGS=-K`
 with the same inventory.
 
 ### Optional personal configuration
@@ -257,15 +261,15 @@ On a managed PC use only approved accounts, archives, keys and vaults.
 
 ### Optional tools after the base play
 
-Return to the playbook directory and restore `export TARGET=inventory/private/local.ini`
-if you opened a new shell. Keep your selections in the same private host file.
+Run `make doctor` from the checkout to confirm your saved target.
+Keep your selections in the same private host file.
 
 - [CLI, Git, security, networking and containers](workstation-tools.md)
   covers the extra package groups and Socket aliases. If using Docker Desktop,
   enable integration for the new distribution in Windows before testing it.
 - [Kubernetes, GitOps and Argo clients](cluster-tools.md) includes checks
   that work without connecting to a cluster.
-- [AI tools](../roles/ai_tools/README.md) use `export AI_INVENTORY="$TARGET"`.
+- [AI tools](../roles/ai_tools/README.md) use the same saved target.
   Review the selection and run `make ai-check` before installing.
 
 ## Windows Hello and GitHub CLI
@@ -449,14 +453,15 @@ the port above. Verify `ssh -a -p 2222 developer@windows.example.com hostname`
 against the console fingerprint. From the prepared controller run
 
 ```sh
-export TARGET=inventory/private/wsl.ini
-make target-ping
-make target-plan
-make target-check ARGS=-K
+make inventory TARGET=inventory/private/wsl.ini
+make ping TARGET=inventory/private/wsl.ini
+make plan TARGET=inventory/private/wsl.ini
+make check TARGET=inventory/private/wsl.ini ARGS=-K
 ```
 
 Expect exactly one WSL target, no desktop apps or snaps and release-based
-Neovim. Review the package list and diffs before `make target-apply ARGS=-K`.
+Neovim. Review the package list and diffs before
+`make apply TARGET=inventory/private/wsl.ini ARGS=-K`.
 The BECOME prompt expects the Ubuntu user's password. Run the preview again.
 GitHub authentication uses a separate key created inside WSL. Continue with
 [GitHub access](bootstrap.md#4-optional-github-access-from-the-target).

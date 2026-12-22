@@ -10,7 +10,7 @@ this directory and the standalone playbook so either archive is self-contained.
 ## First use
 
 Use the appropriate inventory. The examples target the local machine.
-For a remote workstation use `AI_INVENTORY=inventory/private/remote.ini` on every command.
+For a remote workstation use `TARGET=inventory/private/remote.ini` on every command.
 The status command runs each available executable with `--version` and
 reports duplicate paths. The preview reports what would be installed.
 
@@ -39,7 +39,7 @@ vendor installs. Do not import entire application directories.
 ## Maintenance
 
 Run in the workstation repository as the desktop user. On the controller add
-`AI_INVENTORY=inventory/private/remote.ini` to **every** command targeting a remote workstation.
+`TARGET=inventory/private/remote.ini` to **every** command targeting a remote workstation.
 The defaults are local. The examples below use the current local inventory.
 
 ```sh
@@ -191,11 +191,9 @@ ai_utilities_enabled: true
 ai_utilities_selected: [ccusage]  # Add ah only where local session search is wanted.
 ```
 
-Put this in the private host variables for the target. Set `AI_INVENTORY` to your
-inventory path for every command. The same commands work over SSH and locally.
+Put this in the private host variables for the target. Make uses the same TARGET for AI commands. The same commands work over SSH and locally.
 
 ```sh
-export AI_INVENTORY=inventory/private/local.ini
 make ai-check
 make ai-install
 make ai-verify

@@ -1,7 +1,7 @@
 # Optional workstation tools
 
-After the base play, choose groups in the target's ignored
-`inventory/private/host_vars/localhost.yml` (use the inventory hostname for SSH).
+Choose groups in `inventory/host_vars/localhost.yml` for the default inventory
+or `inventory/private/host_vars/HOST.yml` for a private inventory.
 All groups default to off. Select just `[git]` for example, or use this full profile.
 
 ```yaml
@@ -21,7 +21,6 @@ ai_tools_selected: [opencode, codex, claude, agy, copilot, grok, hermes]
 | `containers` | Inspect running workloads with lazydocker, layers with Dive and registry images with Skopeo and Crane. Check Dockerfiles with Hadolint. No runtime is installed by this group. |
 
 ```sh
-export TARGET=inventory/private/local.ini
 make extras-check
 make extras-install ARGS=-K
 make extras-check
@@ -37,8 +36,7 @@ zsh if your dotfiles do not already do so. Check `alias npm uv` in a new termina
 The aliases cover cargo, pip, pip3, uv, npm and npx. They do not intercept direct
 binary calls, scripts or other shells. Remove the source hook to stop using them.
 
-AI tools have their own lifecycle. Set `AI_INVENTORY="$TARGET"` in the environment
-with `export AI_INVENTORY="$TARGET"`, then use `make ai-check`, `make ai-install`
+AI tools have their own lifecycle. Use `make ai-check`, `make ai-install`
 and `make ai-verify`. Sign in interactively. The installer leaves the Hermes
 gateway service disabled on fresh installs. Use `make ai-outdated` for update review.
 

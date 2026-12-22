@@ -4,36 +4,8 @@
   gather_facts: true
 
   pre_tasks:
-    - name: Detect graphical desktop from display manager
-      when:
-        - workstation_environment == 'headless'
-        - workstation_environment_override is not defined
-      block:
-        - name: Check whether a display manager is active
-          ansible.builtin.shell: |
-            set -euo pipefail
-            for dm in gdm3 gdm lightdm sddm; do
-              if systemctl is-active --quiet "$dm"; then
-                echo "$dm"
-                exit 0
-              fi
-            done
-            exit 1
-          args:
-            executable: /bin/bash
-          check_mode: false
-          register: workstation_display_manager_check
-          changed_when: false
-          failed_when: false
-          become: true
-
-        - name: Promote environment to GUI when a display manager is active
-          ansible.builtin.set_fact:
-            workstation_environment: gui
-            workstation_gui_enabled: true
-            workstation_headless: false
-            workstation_install_gui_apps: true
-          when: workstation_display_manager_check.rc == 0
+    - name: Detect an active desktop without requiring sudo
+      ansible.builtin.import_tasks: tasks/desktop-environment.yml
 
     - name: Display detected environment
       ansible.builtin.debug:

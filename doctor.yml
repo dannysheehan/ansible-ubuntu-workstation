@@ -1,0 +1,44 @@
+---
+- name: Inspect the selected workstation without provisioning
+  hosts: all
+  gather_facts: true
+  become: false
+  tasks:
+    - name: Detect an active desktop without requiring sudo
+      ansible.builtin.import_tasks: tasks/desktop-environment.yml
+
+    - name: Show selected host and feature flags
+      ansible.builtin.debug:
+        msg:
+          platform: "{{ ansible_facts.distribution }} {{ ansible_facts.distribution_version }} ({{ ansible_facts.architecture }})"
+          connection: "{{ ansible_connection | default('ssh') }}"
+          controller_ansible: "{{ ansible_version.full }}"
+          inventory_host_file: >-
+            {{ 'present' if (inventory_dir ~ '/host_vars/' ~ inventory_hostname ~ '.yml') is file else 'absent' }}
+          gui: "{{ workstation_install_gui_apps | bool }}"
+          socket_enabled: "{{ socket_firewall_enabled | bool }}"
+          ai_enabled: "{{ ai_tools_enabled | default(false) | bool }}"
+          cluster_clients: "{{ cluster_requested }}"
+          environment: "{{ workstation_environment }}"
+
+    - name: Inspect executable paths
+      ansible.builtin.stat:
+        path: "{{ item.path }}"
+        follow: true
+        get_checksum: false
+        get_mime: false
+      loop:
+        - {name: APT, path: /usr/bin/apt-get}
+        - {name: chezmoi, path: "{{ chezmoi_executable }}"}
+        - {name: uv, path: "{{ base_uv_binary_path }}"}
+        - {name: Socket, path: "{{ base_user_home }}/.local/bin/sfw"}
+      loop_control:
+        label: "{{ item.name }}"
+      register: doctor_tools
+
+    - name: Report executable availability
+      ansible.builtin.debug:
+        msg: "{{ 'available' if item.stat.executable | default(false) else 'missing' }}"
+      loop: "{{ doctor_tools.results }}"
+      loop_control:
+        label: "{{ item.item.name }}"

@@ -1,7 +1,7 @@
 # From a new workstation to a verified Git checkout
 
 A **controller** runs Ansible. The **target** receives packages. They can be
-the same computer. For local provisioning skip SSH access entirely. GitHub,
+the same computer. For local provisioning use the [local quick start](../README.md#local-quick-start) and skip to step 4. GitHub,
 commit signing, 1Password and a dotfiles repository are optional.
 
 ## 1. Choose a target
@@ -18,7 +18,6 @@ Ansible loads those automatically. Store passwords outside inventory.
 ```sh
 mkdir -p inventory/private/host_vars
 cp -n inventory/examples/remote.ini inventory/private/remote.ini
-export TARGET=inventory/private/remote.ini
 ```
 
 ## 2. Establish SSH access from the controller
@@ -60,30 +59,30 @@ requires verification on the machine. Avoid disabling host-key checks.
 
 ## 3. Inspect, preview, deploy and repeat
 
-Run from the repository root with TARGET set to one inventory file. The
-controller and the remote target have different home directories. Inspect
-host selection before applying anything.
+For remote management, pass the inventory explicitly from the controller.
+Check the host list before contacting it. Local users can follow the
+[README](../README.md#local-quick-start) instead.
 
 ```sh
-make target-check TARGET="$TARGET" ARGS=--list-hosts
-make target-ping
-make target-check
+make inventory TARGET=inventory/private/remote.ini
+make ping TARGET=inventory/private/remote.ini
+make doctor TARGET=inventory/private/remote.ini
+make plan TARGET=inventory/private/remote.ini
+make check TARGET=inventory/private/remote.ini ARGS=-K
 ```
 
-On Ubuntu pass `ARGS=-K` to preview and apply when sudo requires a password.
-The BECOME prompt asks for the target user's sudo password. See the macOS
-README for installer-specific privilege requirements. Check mode cannot fully
-model a first installation when a package source or executable is still absent.
-Review failures and resolve missing prerequisites before deployment.
+Review the preview. Some package checks need an initial installation.
+Use `ARGS=-K` when prompted privileges are needed. The password belongs to
+the target user's sudo account.
 
 ```sh
-make target-apply
-make target-check
+make apply TARGET=inventory/private/remote.ini ARGS=-K
+make smoke TARGET=inventory/private/remote.ini
+make check TARGET=inventory/private/remote.ini ARGS=-K
 ```
 
-Check the recap for failed or unreachable hosts and investigate recurring
-changes. For maintenance use [the AI guide](../roles/ai_tools/README.md)
-with `AI_INVENTORY="$TARGET"`. Inspect package upgrades separately.
+Investigate failed or unreachable hosts and recurring changes. Pass the
+same target to [AI maintenance commands](../roles/ai_tools/README.md).
 
 ## 4. Optional GitHub access from the target
 

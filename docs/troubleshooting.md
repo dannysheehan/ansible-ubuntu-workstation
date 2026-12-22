@@ -2,8 +2,8 @@
 
 ## Check the target and environment first
 
-Export `TARGET` with the same inventory used for deployment. Run
-`make target-plan` and `make target-check ARGS=-K` from the repository.
+Confirm the selected inventory with `make doctor`. Run
+`make plan` and `make check ARGS=-K` from the repository.
 Keep the output local because inventory and diffs can contain private data.
 
 A desktop reached over SSH may have no display variables. The playbook

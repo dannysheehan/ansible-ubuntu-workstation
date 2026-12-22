@@ -4,6 +4,9 @@
   gather_facts: true
   become: false
   tasks:
+    - name: Detect an active desktop without requiring sudo
+      ansible.builtin.import_tasks: tasks/desktop-environment.yml
+
     - name: Validate target for the default Ubuntu release assets
       ansible.builtin.assert:
         that:

@@ -17,41 +17,106 @@ A private dotfiles repository and GitHub account are optional.
 | Windows with Ubuntu WSL | [Rebuild](docs/wsl.md#prepare-windows-for-a-rebuild), [local install from scratch](docs/wsl.md#local-install-from-a-fresh-distribution) or [remote access](docs/wsl.md#windows-prerequisites-for-remote-use) |
 | Test without provisioning your computer | [Disposable Vagrant machines](docs/reference.md#vagrant-testing) |
 
-## Quick start
+## Local quick start
 
-On a new WSL distribution, start with the [WSL walkthrough](docs/wsl.md).
-For encrypted GitHub CLI logins, review [Windows Hello and WSL keyring setup](docs/wsl.md#windows-hello-and-github-cli)
-**before the first preview**. The keyring is opt-in. You can install the
-workstation without a GitHub account, Windows Hello or 1Password.
+**Upgrading an existing checkout?** Make defaults to the computer running
+the command. Previously `make apply` targeted Vagrant. Check
+`make inventory` before applying. Use `make vagrant-check` and `make vagrant-apply` for a test VM.
 
-The controller needs Python 3.12+, venv, [uv](https://docs.astral.sh/uv/),
-Make and Git. The Ubuntu target needs Python 3, python3-apt and a sudo-capable
-user. The default release assets require x86-64. For local provisioning they are the same machine. From the repo root run
+**WSL 2 users** should follow the [WSL walkthrough](docs/wsl.md#local-install-from-a-fresh-distribution)
+for a CLI-only profile and optional Windows Hello setup before the first preview.
+
+On x86-64 Ubuntu with Python 3.12 or newer, run as your normal user.
 
 ```sh
+sudo apt-get update
+sudo apt-get install -y ca-certificates curl git make python3 python3-apt python3-venv
+export PATH="$HOME/.local/bin:$PATH"
+uv --version
+```
+
+If uv is missing, follow the [reviewed installer steps](docs/wsl.md#1-prepare-ubuntu).
+Then prepare the controller.
+
+```sh
+mkdir -p ~/PROJECTS
+git clone https://github.com/dannysheehan/ansible-ubuntu-workstation.git ~/PROJECTS/ansible-ubuntu-workstation
+cd ~/PROJECTS/ansible-ubuntu-workstation
 make setup
-export TARGET=inventory/hosts
-make target-ping
-make target-plan
-make target-check ARGS=-K
 ```
 
-For remote provisioning change TARGET to your edited copy of
-[remote.ini](inventory/examples/remote.ini) **before** the ping and preview.
-On fresh targets the playbook installs `python3-debian` before managing APT
-sources. Check mode [reports deferred package checks](docs/wsl.md#first-preview)
-until the new indexes exist.
-Review proposed repository changes, package selection and the switch to Zsh.
-Then run
+The first check may [defer vendor packages](docs/wsl.md#first-preview)
+until the playbook installs python3-debian and refreshes the APT indexes.
+
+If you already cloned the project, skip the clone and run setup from
+the existing directory. Make uses the project virtual environment directly.
+No global Ansible installation or GitHub login is needed.
+
+### Preview and apply
 
 ```sh
-make target-apply ARGS=-K
-make target-check ARGS=-K
+make inventory
+make doctor
+make plan
+make check ARGS=-K
 ```
 
-Keep your existing session open while testing a fresh login. Check
-`zsh --version`, `~/.local/bin/chezmoi --version` and `nvim --version`
-on the target. The older `make check` and `make apply` targets start Vagrant.
+Expect only `localhost` for a local install. Review the package list and
+shell changes. The `-K` prompt asks for your Ubuntu sudo password.
+Open a fresh terminal after the first apply to pick up Zsh.
+
+```sh
+make apply ARGS=-K
+make smoke
+make check ARGS=-K
+```
+
+### Choose a persistent target
+
+The default inventory is `inventory/hosts`. Store local feature flags in
+`inventory/host_vars/localhost.yml`. For a different inventory, create a
+trusted, Git-ignored `Makefile.local` beside the Makefile with one line
+pointing at an existing inventory.
+
+```makefile
+TARGET := inventory/private/local.ini
+```
+
+Ansible loads host variables beside the inventory, so a private inventory
+uses `inventory/private/host_vars/HOST.yml`. Use the inventory alias for HOST.
+Keep passwords out of both files. `Makefile.local` runs as Make code. A saved `TARGET :=` takes
+precedence over an exported TARGET. Use the command line for a one-off run.
+
+A command-line target overrides the saved selection. For a
+[remote workstation](docs/bootstrap.md#2-establish-ssh-access-from-the-controller),
+check the host before deploying.
+
+```sh
+make inventory TARGET=inventory/private/remote.ini
+make check TARGET=inventory/private/remote.ini ARGS=-K
+```
+
+Use `make doctor` to confirm the selected inventory after reopening a terminal.
+AI, cluster and extras commands follow the same target. Remove old
+`TARGET`, `INVENTORY` and `AI_INVENTORY` exports when switching to this
+workflow. The older `make target-*` aliases and explicit inventory overrides
+still work. `make identity-key` always runs on the current computer.
+The SSH hardening and GitHub credential helpers remain local.
+See [Vagrant testing](docs/reference.md#vagrant-testing) for disposable machines.
+
+### After the first install
+
+Use a new terminal for Zsh. Keep your original session open until the new
+one works. If using your own dotfiles, set up GitHub SSH access, select
+the correct chezmoi profile, and review `chezmoi diff` before applying.
+Check `chezmoi verify` and your Git author in a real checkout.
+
+For optional assistants and Socket Firewall, set `ai_tools_enabled: true`
+and `socket_firewall_enabled: true` in the selected host file. Review
+the tool list first. A full apply installs the enabled tools. Use
+`make ai-verify` and check `alias uv npm` in a fresh Zsh terminal.
+If chezmoi owns your shell, include the Socket loader in its Zsh template.
+Upgrades are explicit. Preview them with `make ai-upgrade ARGS=--check`.
 
 ## Customize and maintain
 
@@ -60,12 +125,11 @@ on the target. The older `make check` and `make apply` targets start Vagrant.
 - [Configuration and operations](docs/reference.md) covers environment overrides, package groups, testing and maintenance.
 - [Chezmoi](CHEZMOI.md) explains editable templates and conflict recovery.
 - [Key-only SSH hardening](roles/ssh_hardening/README.md) is a separate opt-in for a local Ubuntu desktop.
-- [AI tools](roles/ai_tools/README.md) documents `make ai-check AI_INVENTORY="$TARGET"` and explicit upgrades.
+- [AI tools](roles/ai_tools/README.md) documents `make ai-check` and explicit upgrades.
 - [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
 
 SSH host-key checking is enabled for real machines. Regenerate old Vagrant
-inventories with `make inventory`. Run `make syntax` and `make lint` in the
-activated controller environment for development checks.
+inventories with `make vagrant-inventory`. Run `make syntax` and `make lint` after setup for development checks.
 
 ## Optional Kubernetes and GitOps clients
 
