@@ -39,6 +39,9 @@ with tempfile.TemporaryDirectory() as tmp:
     assert '-i "ai.ini"' in run("ai-check", "AI_INVENTORY=ai.ini")
     Path(tmp, "Makefile.local").write_text("TARGET := private.ini\n")
     routes("private.ini")
+    routes("private.ini", overrides={"AI_INVENTORY": "stale.ini"})
+    routes("legacy.ini", "INVENTORY=legacy.ini", overrides={"AI_INVENTORY": "stale.ini"})
+    assert '-i "ai.ini"' in run("ai-check", "TARGET=other.ini", "AI_INVENTORY=ai.ini")
     routes("remote.ini", "TARGET=remote.ini", overrides={"AI_INVENTORY": "old.ini"})
     refused = subprocess.run(["make", "apply", "TARGET=missing.ini", "ANSIBLE_BIN=/missing"],
                              cwd=tmp, env=env, capture_output=True, text=True)

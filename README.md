@@ -85,7 +85,10 @@ TARGET := inventory/private/local.ini
 Ansible loads host variables beside the inventory, so a private inventory
 uses `inventory/private/host_vars/HOST.yml`. Use the inventory alias for HOST.
 Keep passwords out of both files. `Makefile.local` runs as Make code. A saved `TARGET :=` takes
-precedence over an exported TARGET. Use the command line for a one-off run.
+precedence over an exported TARGET. AI commands follow a saved or explicit
+TARGET even if AI_INVENTORY was exported earlier. To override just the AI
+target, pass `AI_INVENTORY=path` on the Make command line. Use the command
+line for a one-off run.
 
 A command-line target overrides the saved selection. For a
 [remote workstation](docs/bootstrap.md#2-establish-ssh-access-from-the-controller),
@@ -125,6 +128,7 @@ Upgrades are explicit. Preview them with `make ai-upgrade ARGS=--check`.
 - [Configuration and operations](docs/reference.md) covers environment overrides, package groups, testing and maintenance.
 - [Chezmoi](CHEZMOI.md) explains editable templates and conflict recovery.
 - [Key-only SSH hardening](roles/ssh_hardening/README.md) is a separate opt-in for a local Ubuntu desktop.
+- [WSL Socket and AI setup](docs/wsl.md#socket-and-ai-clients) includes work and personal examples, Zsh alias checks and the AI maintenance commands.
 - [AI tools](roles/ai_tools/README.md) documents `make ai-check` and explicit upgrades.
 - [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
 

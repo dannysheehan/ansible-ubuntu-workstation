@@ -2,10 +2,16 @@
 
 Choose groups in `inventory/host_vars/localhost.yml` for the default inventory
 or `inventory/private/host_vars/HOST.yml` for a private inventory.
+For a minimal development check setup select `workstation_tools_groups: [dev_checks]`.
+Add `dev_checks` to any existing selection to preserve other groups.
+Ubuntu 24.04+ provides Python 3.12 or newer through python3. The role checks the target interpreter and reuses the pinned Gitleaks release on x86-64.
+Preview with `make extras-check` and install with `make extras-install`.
+On the target check `python3 --version`, `shellcheck --version` and `gitleaks version`.
+
 All groups default to off. Select just `[git]` for example, or use this full profile.
 
 ```yaml
-workstation_tools_groups: [cli, git, security, iac, network, containers]
+workstation_tools_groups: [cli, git, security, iac, network, containers, dev_checks]
 socket_firewall_enabled: true
 ai_tools_enabled: true
 ai_tools_selected: [opencode, codex, claude, agy, copilot, grok, hermes]
@@ -13,6 +19,7 @@ ai_tools_selected: [opencode, codex, claude, agy, copilot, grok, hermes]
 
 | Group | What it adds |
 | --- | --- |
+| `dev_checks` | Run Python 3.12+ checks, lint shell scripts with ShellCheck and scan for secrets with Gitleaks. |
 | `cli` | Query JSON and YAML with jq and Mike Farah yq. Search with ripgrep and fd, preview with bat, inspect resources with btop and dust. Use tmux for persistent sessions, direnv for project environments, just for tasks, xh for HTTP, tealdeer for `tldr`, ShellCheck and shfmt for scripts. |
 | `git` | Inspect changes with delta and stage hunks in lazygit. Git settings stay in your dotfiles. |
 | `security` | Scan for secrets with Gitleaks, assess images with Trivy, generate SBOMs with Syft and verify signatures with Cosign. Install pre-commit hooks separately in trusted repositories. |
