@@ -36,6 +36,13 @@
         - [security]
         - [security, dev_checks]
 
+    - name: Select the Markdown reader once through the CLI group
+      vars:
+        workstation_tools_groups: [cli, cli]
+        socket_firewall_enabled: false
+      ansible.builtin.assert:
+        that: workstation_tools_binaries | select('equalto', 'glow') | list | length == 1
+
     - name: Select every package without pulling in a runtime
       vars:
         workstation_tools_groups: [cli, git, security, iac, network, containers, dev_checks, media, encryption]
