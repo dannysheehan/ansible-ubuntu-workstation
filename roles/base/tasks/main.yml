@@ -81,44 +81,51 @@
   become: false
   when: not base_uv_bin_stat.stat.exists
 
-- name: Check whether uv is available
-  ansible.builtin.stat:
-    path: "{{ base_uv_binary_path }}"
-  register: base_uv_command
-  check_mode: false
-  become: false
-  when: base_uv_tools_to_install | length > 0
+- name: Require pinned x86-64 assets before downloading target tools
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.architecture == 'x86_64'
+      - item.repository is defined or item.name in ['uv', 'uvx']
+      - item.member is defined
+      - item.name is match('^[a-z][a-z0-9_-]*$')
+      - item.url is match('^https://github.com/.+/releases/download/[^/]+/[^/]+$')
+      - item.sha256 is match('^[a-f0-9]{64}$')
+    fail_msg: Use name, repository, versioned URL, archive member and SHA-256 as shown in base_github_release_catalog.
+  loop: "{{ base_github_releases + base_uv_assets }}"
+  loop_control:
+    label: "{{ item.name | default('legacy release') }}"
 
-- name: Report uv would be installed
-  ansible.builtin.debug:
-    msg: "Would install uv to {{ base_uv_bin_dir }}"
-  changed_when: true
-  when:
-    - ansible_check_mode
-    - base_uv_tools_to_install | length > 0
-    - not base_uv_command.stat.exists
+# script runs even in check mode. Capture the play's mode before overriding it.
+- name: Select the read-only or installation path
+  ansible.builtin.set_fact:
+    base_release_action: "{{ 'preview' if ansible_check_mode else 'apply' }}"
 
-- name: Install uv
-  ansible.builtin.shell:
+- name: Install verified user binaries without replacing existing executables
+  ansible.builtin.script:
     cmd: >-
-      set -o pipefail &&
-      curl -LsSf https://astral.sh/uv/install.sh |
-      env UV_INSTALL_DIR="{{ base_uv_bin_dir }}" sh
-    executable: /bin/bash
-  changed_when: true
-  when:
-    - not ansible_check_mode
-    - base_uv_tools_to_install | length > 0
-    - not base_uv_command.stat.exists
+      {{ playbook_dir | quote }}/roles/cluster_clients/files/install.py {{ base_release_action }}
+      {{ 'upgrade' if base_releases_upgrade | default(false) | bool else 'present' }} base-tools
+    executable: "{{ ansible_facts.python.executable }}"
+  vars:
+    base_selected: "{{ base_github_releases + base_uv_assets }}"
+  environment:
+    BASE_ASSETS: "{{ dict(base_selected | map(attribute='name') | zip(base_selected)) | to_json }}"
+  check_mode: false
+  register: base_release_result
+  retries: 3
+  delay: 5
+  changed_when: base_release_result.rc == 0 and (base_release_result.stdout | from_json).changed | length > 0
+  become: false
 
-- name: Check whether uv is available after install
+- name: Report selected release changes
+  ansible.builtin.debug:
+    msg: "{{ base_release_result.stdout | from_json }}"
+
+- name: Check whether uv is available for additional Python tools
   ansible.builtin.stat:
     path: "{{ base_uv_binary_path }}"
   register: base_uv_command
-  check_mode: false
-  become: false
-  when:
-    - base_uv_tools_to_install | length > 0
+  when: base_uv_tools_to_install | length > 0
 
 - name: Check existing uv tool executables
   ansible.builtin.stat:
@@ -158,49 +165,3 @@
   when:
     - base_uv_tools_to_install | length > 0
     - ansible_check_mode or base_uv_command.stat.exists
-
-- name: Preview standalone release selections without downloading them
-  ansible.builtin.debug:
-    msg: "Release versions will be resolved on apply for {{ base_github_releases | map(attribute='repository') | join(', ') }}."
-  when: ansible_check_mode and base_github_releases | length > 0
-
-- name: Install applications using gh-release-install
-  vars:
-    base_app_destination: "{{ item.destination | regex_replace('^~', ansible_facts.env.HOME) }}"
-    base_app_version_file: "{{ item.version_file | default('') | regex_replace('^~', ansible_facts.env.HOME) }}"
-    base_version_option: "--version {{ item.version | default('latest') }}"
-    base_extract_option: "{{ '--extract ' ~ item.extract if item.extract is defined and not (item.gz | default(false)) else '' }}"
-    base_version_file_option: "{{ '--version-file ' ~ base_app_version_file if item.version_file is defined else '' }}"
-    base_checksum_option: "{{ '--checksum ' ~ item.checksum if item.checksum is defined else '' }}"
-  ansible.builtin.command: >
-    {{ base_uv_bin_dir }}/gh-release-install {{ item.repository }}
-    "{{ item.asset }}"
-    "{{ base_app_destination }}"
-    {{ base_version_option }}
-    {{ base_extract_option }}
-    {{ base_version_file_option }}
-    {{ base_checksum_option }}
-  loop: "{{ base_github_releases }}"
-  retries: 3
-  delay: 5
-  register: base_app_install
-  changed_when: base_app_install.stdout != ""
-  become: false
-  when: not ansible_check_mode and base_github_releases | length > 0
-
-- name: Decompress gz binary releases
-  vars:
-    base_app_destination: "{{ item.destination | regex_replace('^~', ansible_facts.env.HOME) }}"
-  ansible.builtin.shell:
-    cmd: >-
-      set -o pipefail &&
-      file '{{ base_app_destination }}' | grep -q gzip &&
-      zcat '{{ base_app_destination }}' | tar -xOf - '{{ item.extract }}' > '{{ base_app_destination }}.tmp' &&
-      mv '{{ base_app_destination }}.tmp' '{{ base_app_destination }}' &&
-      chmod +x '{{ base_app_destination }}'
-    executable: /bin/bash
-  loop: "{{ base_github_releases | selectattr('gz', 'defined') | selectattr('gz') | list }}"
-  become: false
-  register: base_gz_decompress
-  changed_when: base_gz_decompress.rc == 0
-  failed_when: base_gz_decompress.rc not in [0, 1]

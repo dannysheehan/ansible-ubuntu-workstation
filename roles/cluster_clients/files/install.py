@@ -57,6 +57,9 @@ def install(assets, preview, upgrade, namespace="cluster-clients"):
     bindir = home / ".local/bin"
     root = home / ".local/share" / namespace
     search = os.pathsep.join([str(bindir), os.environ["PATH"], "/usr/local/bin", "/usr/sbin"])
+    if namespace == "base-tools":
+        # Other tasks invoke these via absolute user paths even over SSH.
+        search = str(bindir)
     result = {"changed": [], "existing": {}}
     for tool, asset in assets.items():
         names = [tool, "age-keygen"] if tool == "age" else [tool]
@@ -93,7 +96,8 @@ def install(assets, preview, upgrade, namespace="cluster-clients"):
 
 
 if __name__ == "__main__":
-    extras = sys.argv[3:] == ["workstation-tools"]
-    assets = json.loads(os.environ["WORKSTATION_ASSETS" if extras else "CLUSTER_ASSETS"])
-    print(json.dumps(install(assets, sys.argv[1] == "preview", sys.argv[2] == "upgrade",
-                             "workstation-tools" if extras else "cluster-clients")))
+    namespace = sys.argv[3] if len(sys.argv) > 3 else "cluster-clients"
+    variable = {"base-tools": "BASE_ASSETS", "workstation-tools": "WORKSTATION_ASSETS",
+                "cluster-clients": "CLUSTER_ASSETS"}[namespace]
+    print(json.dumps(install(json.loads(os.environ[variable]), sys.argv[1] == "preview",
+                             sys.argv[2] == "upgrade", namespace)))

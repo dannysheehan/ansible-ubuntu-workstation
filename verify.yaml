@@ -3,20 +3,103 @@
   hosts: all
   gather_facts: true
   become: false
+  check_mode: false
+  vars:
+    verify_packages: >-
+      {{ (base_bootstrap_packages + base_cli_packages + cli_tools_packages + workstation_tools_packages
+          + (['helm'] if workstation_helm | bool else [])
+          + (['1password-cli'] if onepassword_enabled | bool else [])
+          + (gui_apps_apt_packages if workstation_install_gui_apps | bool else [])
+          + (['1password'] if workstation_install_gui_apps | bool and onepassword_enabled | bool else [])) | unique }}
+    verify_nvim: "{{ '/snap/bin/nvim' if neovim_install_method == 'snap' else neovim_release_binary | default('/usr/local/bin/nvim') }}"
   tasks:
     - name: Require Ubuntu
       ansible.builtin.assert:
         that: ansible_facts.distribution == 'Ubuntu'
 
+    - name: Use the same desktop detection as the deployment
+      ansible.builtin.import_tasks: tasks/desktop-environment.yml
+
+    - name: Check selected APT packages without launching desktop apps
+      ansible.builtin.command:
+        argv: "{{ ['dpkg-query', '-W', '-f=${Package} ${db:Status-Status}\\n'] + verify_packages }}"
+      register: verify_dpkg
+      changed_when: false
+      failed_when: verify_dpkg.rc != 0 or verify_dpkg.stdout_lines | reject('search', ' installed$') | list | length > 0
+      when: verify_packages | length > 0
+
     - name: Exercise selected core executables
       ansible.builtin.command:
         argv: ["{{ item }}", --version]
       loop: >-
-        {{ ([base_uv_binary_path]
+        {{ [base_uv_binary_path]
            + ([base_user_shell] if 'zsh' in base_cli_packages else [])
-           + ([chezmoi_executable] if 'twpayne/chezmoi' in (base_github_releases | map(attribute='repository') | list) else [])
-           + (['/snap/bin/nvim' if neovim_install_method == 'snap' else '/usr/local/bin/nvim'] if neovim_enabled | bool else [])
+           + (base_github_releases | map(attribute='name') | map('regex_replace', '^', base_user_home ~ '/.local/bin/') | list)
            + (['/usr/bin/gh'] if 'gh' in cli_tools_packages else [])
-           + (['/usr/bin/op'] if onepassword_enabled | bool else [])) }}
+           + (['/usr/bin/op'] if onepassword_enabled | bool else [])
+           + ([base_user_home ~ '/.local/bin/sfw'] if socket_firewall_enabled | bool else []) }}
       changed_when: false
-      check_mode: false
+
+    - name: Resolve optional tool groups using the role defaults and inventory
+      ansible.builtin.import_role:
+        name: workstation_tools
+        tasks_from: verify.yml
+        public: true
+
+    - name: Check Zsh plugin and Socket scripts without sourcing user startup files
+      ansible.builtin.command:
+        argv: [/bin/zsh, -fn, "{{ item }}"]
+      loop: >-
+        {{ (['/usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh'] if 'zsh-autosuggestions' in base_cli_packages else [])
+           + (['/usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh'] if 'zsh-syntax-highlighting' in base_cli_packages else [])
+           + ([base_user_home ~ '/.config/socket/aliases.zsh'] if socket_firewall_enabled | bool else []) }}
+      changed_when: false
+
+    - name: Exercise Neovim and fail if the runtime documentation is missing
+      ansible.builtin.command:
+        argv:
+          - "{{ verify_nvim }}"
+          - --headless
+          - -u
+          - NONE
+          - -i
+          - NONE
+          - '+if !has("nvim-0.11.2") || !filereadable($VIMRUNTIME . "/doc/help.txt") | cquit 1 | endif'
+          - +qa
+      changed_when: false
+      when: neovim_enabled | bool
+
+    - name: Verify Helm and Helm Diff without cluster access
+      ansible.builtin.command:
+        argv: "{{ ['helm', 'diff', 'version'] if workstation_helm_diff | bool else ['helm', 'version', '--short'] }}"
+      changed_when: false
+      when: workstation_helm | bool
+
+    - name: Check the Zed binary without launching the editor
+      ansible.builtin.command:
+        argv: [test, -x, "{{ base_user_home }}/.local/zed.app/libexec/zed-editor"]
+      changed_when: false
+      when: workstation_install_gui_apps | bool and gui_apps_zed_enabled | bool
+
+    - name: Verify selected desktop snaps
+      ansible.builtin.command:
+        argv: [snap, list, "{{ item.name }}"]
+      loop: "{{ gui_apps_snap_packages }}"
+      changed_when: false
+      when: workstation_install_gui_apps | bool and workstation_install_snaps | bool and item.enabled | default(true) | bool
+
+    - name: Read native firewall and automatic update service state without sudo
+      ansible.builtin.command:
+        argv: [systemctl, is-active, "{{ item }}"]
+      loop: [ufw.service, apt-daily-upgrade.timer, unattended-upgrades.service]
+      register: verify_services
+      changed_when: false
+      failed_when: false
+      when: not workstation_wsl | bool and ansible_facts.service_mgr == 'systemd'
+
+    - name: Report service states without claiming effective firewall or update policy
+      ansible.builtin.debug:
+        msg: "{{ item.item }} is {{ item.stdout | default('unknown', true) | trim }}"
+      loop: "{{ verify_services.results | selectattr('stdout', 'defined') | list }}"
+      loop_control:
+        label: "{{ item.item }}"

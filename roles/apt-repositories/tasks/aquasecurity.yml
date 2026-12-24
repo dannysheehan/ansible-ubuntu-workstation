@@ -9,6 +9,13 @@
     force: false
   become: true
 
+- name: Migrate the legacy trivy source only when selected
+  ansible.builtin.file:
+    path: /etc/apt/sources.list.d/trivy.list
+    state: absent
+  become: true
+  notify: Update apt cache
+
 - name: Add Trivy repository
   vars:
     trivy_distribution_release: "{{ ansible_facts.distribution_release | lower }}"

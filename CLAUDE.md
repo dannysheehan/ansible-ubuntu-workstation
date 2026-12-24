@@ -13,7 +13,7 @@ This is an Ansible-based automation repository for setting up Ubuntu DevOps work
 - **Roles**: Modular components in `roles/` directory:
   - `base/` - Bootstrap packages, user groups, system configuration
   - `apt-repositories/` - Centralised APT repository management (hashicorp, google, microsoft, aquasecurity, helm, warp, insync, onepassword)
-  - `cli-tools/` - CLI tools installed from APT (terraform, vault, trivy, helm) and helm plugins
+  - `cli-tools/` - GitHub and 1Password CLI packages. Optional groups manage infrastructure tools.
   - `gui-applications/` - Desktop applications (chrome, warp-terminal, insync, snaps) — GUI environments only
   - `vagrant/` - Optional vagrant/libvirt setup
 - **Requirements**: `requirements.yaml` - Defines Ansible collections (community.general)
@@ -43,7 +43,7 @@ ansible-playbook --syntax-check playbook.yaml
 - GPG keys fetched via `get_url` to `/usr/share/keyrings/` (best practice)
 - Handles package installation through multiple channels: APT, Snap, pipx, and GitHub releases
 - Includes user group management for virtualization (libvirt, kvm groups)
-- Uses `gh-release-install` for installing applications from GitHub releases
+- Uses the shared SHA-256 release installer for base and optional user binaries
 - Environment auto-detected: GUI, headless, or WSL — drives conditional role execution
 
 ## Variable Structure

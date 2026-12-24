@@ -9,6 +9,13 @@
     force: false
   become: true
 
+- name: Migrate the legacy hashicorp source only when selected
+  ansible.builtin.file:
+    path: /etc/apt/sources.list.d/hashicorp.list
+    state: absent
+  become: true
+  notify: Update apt cache
+
 - name: Add HashiCorp repository
   vars:
     hashicorp_distribution_release: "{{ ansible_facts.distribution_release | lower }}"

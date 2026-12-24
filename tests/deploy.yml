@@ -1,0 +1,8 @@
+---
+# Containers have no desktop session, snapd or system bus.
+workstation_environment_override: headless
+workstation_install_snaps: false
+kubernetes_tools_enabled: true
+kubernetes_tools_selected: [helm, helm-diff]
+socket_firewall_enabled: true
+workstation_tools_groups: [dev_checks]

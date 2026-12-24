@@ -31,7 +31,6 @@ base_bootstrap_packages:
   - curl
   - git
   - gpg
-  - gocryptfs
 
 base_cli_packages:
   - zsh
@@ -68,68 +67,40 @@ chezmoi_source_dir: ""
 base_deb_to_install: []
   # url: "https://dl.smallstep.com/cli/docs-ca-install/latest/step-cli_amd64.deb"
 
-base_uv_tools_to_install:
-  - name: gh-release-install
-
+# The controller bootstrap is separate. Target downloads are reviewed pins.
+base_uv_tools_to_install: []
 base_uv_binary_path: "{{ base_uv_bin_dir }}/uv"
 base_uv_bin_dir: "{{ ansible_facts.env.HOME }}/.local/bin"
-
+base_releases_upgrade: false
 base_github_releases: "{{ base_github_release_catalog }}"
 base_github_release_catalog:
-  # https://github.com/twpayne/chezmoi/releases/download/v2.70.4/chezmoi_2.70.4_linux_amd64.tar.gz
-  - repository: "twpayne/chezmoi"
-    asset: "chezmoi_{version}_linux_amd64.tar.gz"
-    destination: "~/.local/bin/chezmoi"
-    version: "latest"
-    extract: "chezmoi"
-    version_file: "~/.local/bin/chezmoi.version"
-  - repository: "starship/starship"
-    asset: "starship-x86_64-unknown-linux-gnu.tar.gz"
-    destination: "~/.local/bin/starship"
-    version: "latest"
-    extract: "starship"
-    version_file: "~/.local/bin/starship.version"
-  - repository: "junegunn/fzf"
-    asset: "fzf-{version}-linux_amd64.tar.gz"
-    destination: "~/.local/bin/fzf"
-    version: "latest"
-    extract: "fzf"
-    version_file: "~/.local/bin/fzf.version"
-  - repository: "prometheus/prometheus"
-    asset: "prometheus-{version}.linux-amd64.tar.gz"
-    destination: "~/.local/bin/prometheus"
-    version: "latest"
-    extract: "prometheus-{version}.linux-amd64/prometheus"
-    version_file: "~/.local/bin/prometheus.version"
-    checksum: "sha256:sha256sums.txt"
-  - repository: "VirusTotal/yara-x"
-    asset: "yara-x-v{version}-x86_64-unknown-linux-gnu.tar.gz"
-    destination: "~/.local/bin/yr"
-    version: "latest"
-    gz: true
-    extract: "yr"
-    version_file: "~/.local/bin/yr.version"
+  - name: chezmoi
+    repository: twpayne/chezmoi
+    url: https://github.com/twpayne/chezmoi/releases/download/v2.75.0/chezmoi_2.75.0_linux_amd64.tar.gz
+    sha256: b98d9f3b398399417924a8f999b36a3bad6f970d0758897f7299abf437e18f84
+    member: chezmoi
+  - name: starship
+    repository: starship/starship
+    url: https://github.com/starship/starship/releases/download/v1.28.1/starship-x86_64-unknown-linux-gnu.tar.gz
+    sha256: 8bff47a7f67f38cd540eb2de91e7a9664b23653de6721484e248e86aa948a0b0
+    member: starship
+  - name: fzf
+    repository: junegunn/fzf
+    url: https://github.com/junegunn/fzf/releases/download/v0.76.0/fzf-0.76.0-linux_amd64.tar.gz
+    sha256: 7eb7b8db41cd3d996979cc816e79221613aa841ab895943b4156fca44177d4a5
+    member: fzf
 
-# CLI tools (all environments)
-cli_tools_packages:
-  - terraform
-  - vault
-  - trivy
-  - helm
-  - gh
-  - ffmpeg
+# Keep GitHub CLI available for authentication on every profile.
+cli_tools_packages: [gh]
 
 # Legacy APT list/key paths removed during repository migration to deb822.
 apt_repositories_legacy_files:
   - /etc/apt/sources.list.d/insync.list
   - /etc/apt/sources.list.d/warpdotdev.list
-  - /etc/apt/sources.list.d/hashicorp.list
   - /etc/apt/sources.list.d/vscode.list
   - /etc/apt/sources.list.d/microsoft-prod.list
   - /etc/apt/sources.list.d/google-chrome.list
   - /etc/apt/sources.list.d/brave-browser-release.list
-  - /etc/apt/sources.list.d/trivy.list
-  - /etc/apt/sources.list.d/helm.list
   - /etc/apt/sources.list.d/github-cli.list
   - /etc/apt/sources.list.d/onepassword.list
   - /etc/apt/sources.list.d/1password.list
@@ -165,7 +136,6 @@ apt_repositories_microsoft_prod_overrides:
 apt_repositories_warp_allow_insecure_releases:
   - resolute
 
-helm_diff_plugin_repo: https://github.com/databus23/helm-diff
 
 # GUI applications (GUI only)
 gui_apps_apt_packages:
@@ -191,8 +161,10 @@ gui_apps_snap_packages:
 vagrant_workstation_enabled: false
 onepassword_enabled: true
 
-# Helm and Helm Diff remain part of the base DevOps installation.
+# Selecting Helm Diff also selects Helm. Preserve explicit legacy CLI lists.
 kubernetes_tools_enabled: false
+workstation_helm_diff: "{{ 'helm-diff' in cluster_requested or 'helm' in cli_tools_packages }}"
+workstation_helm: "{{ workstation_helm_diff | bool or 'helm' in cluster_requested }}"
 kubernetes_tools_selected: [kubectl, helm, helm-diff, k9s, kubectx, kubens, kustomize, stern, kubeconform]
 
 # Clients only. No controllers, logins, credentials or cluster changes.

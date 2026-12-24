@@ -9,6 +9,41 @@
       ansible.builtin.assert:
         that: cluster_requested | length == 0
 
+    - name: Keep Kubernetes independent of a DevOps profile
+      vars:
+        cli_tools_enabled: true
+      ansible.builtin.assert:
+        that: cluster_requested == []
+
+    - name: Keep optional packages and chart tools out of a fresh install
+      ansible.builtin.assert:
+        that:
+          - cli_tools_packages == ['gh']
+          - not workstation_helm
+          - not workstation_helm_diff
+          - "'gocryptfs' not in base_bootstrap_packages"
+          - base_github_releases | map(attribute='name') | list == ['chezmoi', 'starship', 'fzf']
+
+    - name: Selecting the plugin alone requires the Helm package
+      vars:
+        kubernetes_tools_enabled: true
+        kubernetes_tools_selected: [helm-diff]
+      ansible.builtin.assert:
+        that: workstation_helm and workstation_helm_diff
+
+    - name: Helm alone keeps the plugin optional
+      vars:
+        kubernetes_tools_enabled: true
+        kubernetes_tools_selected: [helm]
+      ansible.builtin.assert:
+        that: workstation_helm and not workstation_helm_diff
+
+    - name: Preserve the plugin for a legacy CLI package selection
+      vars:
+        cli_tools_packages: [gh, helm]
+      ansible.builtin.assert:
+        that: workstation_helm and workstation_helm_diff
+
     - name: Support GitOps without a local Kubernetes installation
       vars:
         gitops_tools_enabled: true

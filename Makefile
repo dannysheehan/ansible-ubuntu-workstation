@@ -241,3 +241,8 @@ extras-install: require-target ## Install selected workstation groups
 
 extras-upgrade: require-target ## Refresh only selected workstation groups
 	$(ANSIBLE_BIN)/ansible-playbook -i "$(TARGET)" workstation-tools.yml $(ARGS) -e workstation_tools_upgrade=true
+
+.PHONY: parity
+PEER ?= ../ansible-macos-workstation
+parity: ## Compare shared settings against the other checkout (PEER=path)
+	$(ANSIBLE_BIN)/python scripts/check-parity.py "$(PEER)"

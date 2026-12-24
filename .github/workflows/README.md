@@ -21,6 +21,19 @@ The workflow validates the Ansible workstation automation by:
 - validating `inventory/hosts`
 - running an Ansible syntax check for `playbook.yaml`
 
+The deployment matrix runs the full headless play against disposable Ubuntu
+24.04 and 26.04 containers. It previews, applies twice, checks the second
+recap for zero changes and runs `make smoke`. The profile uses the Neovim
+release installer, Helm Diff, Socket and development tools. Desktop, Snap
+and real WSL sessions need separate validation.
+
+## Cross-platform checks
+
+The weekly parity job compares the two public default branches and reports
+differences independently of pull request checks. Run it manually in Actions
+or use `make parity` locally. It only reads the other checkout. Forks can
+run it manually with a public sibling named `ansible-macos-workstation`.
+
 ## Branch Protection
 
 For the current GitHub Flow model, protect `main` and require the CI status check

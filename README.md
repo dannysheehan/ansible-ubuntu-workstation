@@ -3,8 +3,8 @@
 See [optional CLI, Git, security, IaC, networking and container tools](docs/workstation-tools.md) for per-host profiles, prerequisites and upgrades.
 
 Use Ansible to provision Ubuntu desktops, headless systems or Ubuntu under
-WSL. The baseline includes Zsh, Git tooling, Neovim, chezmoi, Terraform, Vault,
-Trivy and Helm. Review the [package lists](group_vars/all.yml) before applying.
+WSL. The baseline includes Zsh, Git tooling, Neovim, chezmoi, Starship, fzf
+and uv. Select infrastructure tools by group. Review the [package lists](group_vars/all.yml) before applying.
 A private dotfiles repository and GitHub account are optional.
 
 ## Start here
@@ -16,6 +16,28 @@ A private dotfiles repository and GitHub account are optional.
 | Remote Linux desktop or server | [SSH bootstrap](docs/bootstrap.md) and [environment selection](docs/reference.md#provisioning-desktops-over-ssh) |
 | Windows with Ubuntu WSL | [Rebuild](docs/wsl.md#prepare-windows-for-a-rebuild), [local install from scratch](docs/wsl.md#local-install-from-a-fresh-distribution) or [remote access](docs/wsl.md#windows-prerequisites-for-remote-use) |
 | Test without provisioning your computer | [Disposable Vagrant machines](docs/reference.md#vagrant-testing) |
+
+## Upgrading an existing profile
+
+A routine apply preserves installed tools. Fresh installs leave Terraform,
+Vault, Trivy, Helm, FFmpeg and gocryptfs out of the baseline. Prometheus
+and YARA-X are no longer in the release catalog. To keep managing the
+DevOps tools, merge only the desired groups into your host variables.
+Each [group](docs/workstation-tools.md) includes additional tools.
+
+```yaml
+workstation_tools_groups: [iac, security, media]
+kubernetes_tools_enabled: true
+kubernetes_tools_selected: [helm, helm-diff]
+```
+
+Use `encryption` only where gocryptfs is needed. Existing explicit APT
+lists still work. To retain the previous CLI selection without adding
+whole groups, set `cli_tools_packages: [gh, terraform, vault, trivy, helm, ffmpeg]`.
+Review custom [release definitions](docs/reference.md#python-packages-and-applications)
+before applying. Run `make plan`, `make check ARGS=-K`, `make apply ARGS=-K`,
+then `make smoke`. The smoke test reads service states on native systemd
+hosts. Those states alone cannot confirm firewall rules or patch coverage.
 
 ## Local quick start
 
@@ -120,6 +142,17 @@ the tool list first. A full apply installs the enabled tools. Use
 `make ai-verify` and check `alias uv npm` in a fresh Zsh terminal.
 If chezmoi owns your shell, include the Socket loader in its Zsh template.
 Upgrades are explicit. Preview them with `make ai-upgrade ARGS=--check`.
+
+## Check the two playbooks for drift
+
+After `make setup`, run `make parity` if the other workstation repository is
+checked out alongside this one. Use `make parity PEER=/path/to/other/checkout`
+for a different location. This optional offline check compares shared commands,
+role files, Socket aliases, client selections, package groups, controller
+requirements and CI test coverage. It reports differences without reading
+private inventories or executing code from the other checkout. Native package
+managers, WSL and Mac-only integrations are outside this comparison.
+The Ubuntu repository also runs this check weekly against both main branches.
 
 ## Customize and maintain
 

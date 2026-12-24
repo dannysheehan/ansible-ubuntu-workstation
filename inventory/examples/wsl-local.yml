@@ -5,10 +5,3 @@ workstation_environment_override: wsl
 
 # Optional encrypted GitHub CLI storage. Check docs/wsl.md before enabling.
 # github_wsl_keyring_enabled: true
-
-# Skip the FUSE mount helper and the monitoring and malware scanning binaries.
-base_bootstrap_packages: [ca-certificates, curl, git, gpg]
-base_github_releases: >-
-  {{ base_github_release_catalog
-     | rejectattr('repository', 'in', ['prometheus/prometheus', 'VirusTotal/yara-x'])
-     | list }}

@@ -61,3 +61,18 @@ with tempfile.TemporaryDirectory() as home, patch.dict(os.environ, {"HOME": home
         assert link.read_bytes() == payload
         assert link.resolve().is_relative_to(Path(home) / ".local/share/workstation-tools")
         assert not list(Path(home).rglob("ignored"))
+
+# User-level tools must be available at a predictable location even over SSH.
+with tempfile.TemporaryDirectory() as home, patch.dict(os.environ, {"HOME": home, "PATH": "/usr/bin"}):
+    binary = Path(home) / ".local/bin/true"
+    assert install({"true": asset}, True, False, "base-tools")["changed"] == ["true"]
+    assert not binary.parent.exists()
+    with patch.dict(install.__globals__, urlopen=lambda *a, **kw: Response(payload)):
+        assert install({"true": asset}, False, False, "base-tools")["changed"] == ["true"]
+        assert binary.resolve().is_relative_to(Path(home) / ".local/share/base-tools")
+        assert install({"true": asset}, False, False, "base-tools")["changed"] == []
+        binary.unlink()
+        binary.write_bytes(b"local")
+        binary.chmod(0o755)
+        assert install({"true": asset}, False, True, "base-tools")["changed"] == []
+        assert binary.read_bytes() == b"local"

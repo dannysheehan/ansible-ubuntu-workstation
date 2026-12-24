@@ -1,13 +1,12 @@
 # Kubernetes and GitOps clients
 
-Use the normal controller setup first. Confirm the selected inventory with `make doctor`. The standalone commands run only the client role, without
-sudo. For example, use `inventory/private/local.ini` on WSL or
+Use the normal controller setup first. Confirm the selected inventory with `make doctor`. Helm needs sudo for APT. Run the base play first for curl and GnuPG. For example, use `inventory/private/local.ini` on WSL or
 `inventory/local` on a Mac.
 
 ```sh
-make cluster-check ARGS="-e @inventory/examples/cluster-tools.yml"
-make cluster-install ARGS="-e @inventory/examples/cluster-tools.yml"
-make cluster-check ARGS="-e @inventory/examples/cluster-tools.yml"
+make cluster-check ARGS="-K -e @inventory/examples/cluster-tools.yml"
+make cluster-install ARGS="-K -e @inventory/examples/cluster-tools.yml"
+make cluster-check ARGS="-K -e @inventory/examples/cluster-tools.yml"
 ```
 
 To persist your choices, merge the [example](../inventory/examples/cluster-tools.yml)
@@ -57,10 +56,15 @@ provisioned by this role.
 
 ## Ubuntu and WSL
 
-The standard playbook already installs Helm and Helm Diff. The standalone
-client role verifies them on apply when selected. Run the base playbook first
-or omit both from `kubernetes_tools_selected`. All additional groups are off
-by default. Linux release assets target x86-64.
+All groups are opt-in and target x86-64. Selecting Helm Diff includes Helm.
+Both the full play and standalone commands configure Helm through APT.
+Fresh plugin installations require Helm 4. The [installer](../roles/cluster_clients/files/install-helm-diff.sh)
+checks the pinned archive digest and uses `helm plugin verify` with the
+release signing fingerprint before extracting the manifest and binary.
+Review the upstream release, key fingerprint and checksum before updating
+the pin. Working plugins are preserved without re-verifying their provenance.
+Inspect a broken installation manually and move it aside before retrying.
+For a user-only run, omit Helm and Helm Diff from the selection.
 
 The [catalog](../roles/cluster_clients/vars/main.yml) pins upstream URLs and
 SHA-256 digests. Update both together after checking the upstream release.

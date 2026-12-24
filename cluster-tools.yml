@@ -2,7 +2,11 @@
 - name: Manage workstation clients without provisioning the workstation
   hosts: all
   become: false
-  gather_subset: ["!all", "!min", platform, python, user]
+  gather_subset: ["!all", "!min", platform, distribution, python, user]
   roles:
+    - role: apt-repositories
+      apt_repositories_scope: cluster
+      when: workstation_helm | bool
+      tags: [always]
     - role: cluster_clients
       tags: [kubernetes, gitops, cilium, argo, cluster-tools]

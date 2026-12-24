@@ -9,6 +9,13 @@
     force: false
   become: true
 
+- name: Migrate the legacy helm source only when selected
+  ansible.builtin.file:
+    path: /etc/apt/sources.list.d/helm.list
+    state: absent
+  become: true
+  notify: Update apt cache
+
 - name: Add Helm repository
   ansible.builtin.deb822_repository:
     name: helm
