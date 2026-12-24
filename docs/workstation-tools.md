@@ -19,6 +19,8 @@ ai_tools_selected: [opencode, codex, claude, agy, copilot, grok, hermes]
 
 | Group | What it adds |
 | --- | --- |
+| `media` | Convert and inspect audio and video with FFmpeg. |
+| `encryption` | Install gocryptfs on Ubuntu. Mounting requires FUSE support. No mounts or credentials are configured. |
 | `dev_checks` | Run Python 3.12+ checks, lint shell scripts with ShellCheck and scan for secrets with Gitleaks. |
 | `cli` | Query JSON and YAML with jq and Mike Farah yq. Search with ripgrep and fd, preview with bat, inspect resources with btop and dust. Use tmux for persistent sessions, direnv for project environments, just for tasks, xh for HTTP, tealdeer for `tldr`, ShellCheck and shfmt for scripts. |
 | `git` | Inspect changes with delta and stage hunks in lazygit. Git settings stay in your dotfiles. |
@@ -49,7 +51,7 @@ gateway service disabled on fresh installs. Use `make ai-outdated` for update re
 
 ## Ubuntu and WSL
 
-Run the base play first to configure HashiCorp and Trivy sources. The complete
+The full play and extras commands configure HashiCorp and Trivy sources when selected. The complete
 profile targets x86-64 Ubuntu 26.04. Check package availability on older releases.
 APT changes require sudo. Use `make extras-install ARGS="--skip-tags system-packages"`
 for only the pinned user binaries and Socket aliases. Add `~/.local/bin` to PATH.

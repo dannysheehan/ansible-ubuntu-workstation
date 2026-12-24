@@ -1,9 +1,2 @@
 ---
-cli_tools_packages:
-  - terraform
-  - vault
-  - trivy
-  - helm
-  - gh
-
-helm_diff_plugin_repo: https://github.com/databus23/helm-diff
+cli_tools_packages: [gh]

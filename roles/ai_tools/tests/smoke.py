@@ -27,6 +27,7 @@ chmod 700 "$HOME/.local/bin/ai-fixture"
     }
 
     def run(expected, *args, failure=False):
+        print(f"Checking fixture outcome: {expected}", flush=True)
         result = subprocess.run(
             [str(runner) if runner.exists() else "ansible-playbook", "-i", "localhost,",
              "-c", "local", "ai-tools.yml", "-e", json.dumps(options), *args],

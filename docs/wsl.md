@@ -211,18 +211,18 @@ nvim --version
 chezmoi --version
 starship --version
 fzf --version
-helm diff version
 op --version
 ```
 
+If you enabled the Helm Diff plugin, run `helm diff version` as well.
 The `op` command above checks the Linux CLI. Windows Hello uses `op.exe`.
 Before the first GitHub CLI sign-in, choose the account setup below.
 If you only need the base workstation, you can stop here.
 
 ### Connection reset during a download
 
-APT signing key and policy downloads, Neovim release requests and each
-`gh-release-install` item get up to three retries, five seconds apart.
+APT signing key and policy downloads, Neovim release requests and the
+verified target binary installer get up to three retries, five seconds apart.
 An existing key can still trigger a request to check for updates.
 If all attempts fail, test the exact public URL from the error inside WSL.
 For example, compare an ordinary request with one using sudo, since the

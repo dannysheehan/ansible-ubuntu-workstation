@@ -50,7 +50,7 @@
 
     - role: cluster_clients
       tags: [kubernetes, gitops, cilium, argo, cluster-tools, tools]
-      when: cluster_requested | length > 0
+      when: cluster_requested | length > 0 or workstation_helm | bool
 
     # GUI-only roles
     - role: snap-packages

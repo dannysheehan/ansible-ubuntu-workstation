@@ -1,0 +1,8 @@
+---
+- name: Check the selected release tools are on the workstation search path
+  ansible.builtin.command:
+    argv: [/bin/sh, -c, 'command -v "$1"', verify, "{{ item }}"]
+  environment:
+    PATH: "{{ base_user_home }}/.local/bin:{{ ansible_facts.env.PATH }}:/usr/local/bin:/usr/sbin"
+  loop: "{{ (workstation_tools_binaries + cluster_requested) | unique | difference(['helm-diff']) }}"
+  changed_when: false

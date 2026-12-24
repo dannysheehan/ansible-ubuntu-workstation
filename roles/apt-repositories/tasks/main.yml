@@ -15,8 +15,7 @@
 - name: Explain deferred source checks on a fresh target
   ansible.builtin.debug:
     msg: >-
-      Would install python3-debian before configuring HashiCorp, Trivy, Helm, GitHub CLI
-      and enabled optional repositories. Install python3-debian on the target for a detailed source preview.
+      Would install python3-debian before configuring selected repositories. Install python3-debian on the target for a detailed source preview.
   when: ansible_check_mode and apt_repositories_python is changed
 
 - name: Refresh package metadata before installing vendor packages

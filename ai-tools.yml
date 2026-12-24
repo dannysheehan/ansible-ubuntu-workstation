@@ -3,6 +3,8 @@
 - name: Provision AI command-line tools only
   hosts: all
   gather_facts: true
+  # These standalone roles only need the target user, platform and Python.
+  gather_subset: ["!all", "!min", user, platform, python]
   become: false
   roles:
     - role: ai_tools

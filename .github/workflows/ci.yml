@@ -73,3 +73,20 @@ jobs:
 
       - name: Syntax check playbook
         run: ansible-playbook -i inventory/hosts --syntax-check playbook.yaml
+
+  provision:
+    name: Headless Ubuntu ${{ matrix.release }} deployment
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        release: ["24.04", "26.04"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Preview, apply twice and smoke test a disposable workstation
+        run: |
+          git archive HEAD | docker run --rm -i -w /checkout ubuntu:${{ matrix.release }} \
+            bash -ec 'tar xf - && bash tests/deploy.sh'

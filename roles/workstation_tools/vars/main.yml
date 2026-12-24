@@ -1,5 +1,7 @@
 ---
 workstation_tools_catalog:
+  media: [ffmpeg]
+  encryption: [gocryptfs]
   dev_checks: [python3, shellcheck]
   cli: [jq, ripgrep, fd-find, bat, btop, tmux, direnv, just, du-dust, xh, tealdeer, shellcheck, shfmt]
   git: [git-delta, lazygit]
@@ -9,6 +11,8 @@ workstation_tools_catalog:
   containers: [skopeo]
 
 workstation_tools_releases:
+  encryption: []
+  media: []
   dev_checks: [gitleaks]
   cli: [yq]
   git: []

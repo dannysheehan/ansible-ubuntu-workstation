@@ -19,4 +19,4 @@
 
 - name: Manage selected clients
   ansible.builtin.import_tasks: install.yml
-  when: cluster_requested | length > 0
+  when: cluster_requested | length > 0 or workstation_helm | bool

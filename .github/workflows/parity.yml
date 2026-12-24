@@ -1,0 +1,32 @@
+---
+name: Workstation parity
+"on":
+  schedule:
+    - cron: "17 21 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.repository == 'dannysheehan/ansible-ubuntu-workstation'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          path: ubuntu
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: ${{ github.repository_owner }}/ansible-macos-workstation
+          ref: main
+          path: macos
+          persist-credentials: false
+      - name: Compare shared interfaces without running the peer checkout
+        run: |
+          if ! /usr/bin/python3 -I -c 'import yaml'; then
+            sudo apt-get install -y python3-yaml
+          fi
+          /usr/bin/python3 -I ubuntu/scripts/check-parity.py macos

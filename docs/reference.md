@@ -6,7 +6,7 @@
 - `group_vars/all.yml`: workstation package and application lists
 - `roles/base`: core packages and system configuration (all environments)
 - `roles/apt-repositories`: centralised APT repository management
-- `roles/cli-tools`: command-line tools (terraform, vault, trivy, helm)
+- `roles/cli-tools`: GitHub CLI, 1Password CLI and explicit APT selections
 - `roles/snap-packages`: shared Snap installation for CLI and GUI package lists
 - `roles/neovim`: default editor configuration and official-release fallback
 - `roles/gui-applications`: desktop APT applications and the Zed installer (GUI only)
@@ -82,7 +82,9 @@ ansible-galaxy collection install -r requirements.yaml
 
 - Local Python dependencies for working on this repository belong in `requirements.txt` and are installed into the activated virtual environment with `uv pip install -r requirements.txt`.
 - Python command-line applications provisioned onto a workstation belong in `base_uv_tools_to_install` in `group_vars/all.yml`; the `base` role installs them with `uv tool install`.
-- Standalone applications distributed through GitHub releases belong in `base_github_release_catalog` in `group_vars/all.yml`; the repo currently installs those through `gh-release-install`, which is itself installed with `uv tool install`.
+- For target binaries, review the fixed release URL, SHA-256 and regular archive member together in [the catalog](../group_vars/all.yml) and [uv pins](../roles/base/vars/main.yml). Verify the archive digest against upstream metadata before committing an update.
+- Existing filters using `repository` still work. Replace any custom `gh-release-install` entries with `name`, `repository`, `url`, `sha256` and `member` fields as shown in the catalog. The x86-64 installer writes under `~/.local/share/base-tools` and links into `~/.local/bin`.
+- Existing executables in the user bin directory are preserved. Preview a managed pin change with `make check ARGS="-K -e base_releases_upgrade=true"` and use the same arguments with `make apply`. Back up and move any older unmanaged executable yourself before adopting the new pin. This also applies to uv installed during manual controller bootstrap.
 - The base workstation user's login shell is controlled by `base_user_name`, `base_user_home`, and `base_user_shell`; the default configuration installs `zsh` and sets the base user shell to `/bin/zsh`.
 
 ### Shell and Dotfiles
@@ -271,16 +273,13 @@ make check ARGS="-K -e vagrant_workstation_enabled=true"
 
 ### Base Packages (All Environments)
 - Bootstrap: ca-certificates, curl, git, gpg
-- CLI utilities: zsh, tree, rpi-imager
-- Python tools: gh-release-install (via uv tool install)
-- GitHub releases: chezmoi, starship, prometheus
+- CLI utilities include Zsh, plugins, zoxide, tree and bat.
+- Pinned GitHub releases include uv, uvx, chezmoi, Starship and fzf.
 
 ### CLI Tools (All Environments)
 - Editor: Neovim (stable Snap on regular Ubuntu; official releases on WSL)
 - GitHub: gh
-- HashiCorp: terraform, vault
-- Kubernetes: helm (with diff plugin)
-- Security: trivy
+- Select Terraform and Vault with `iac`, Trivy with `security` and Helm with the [cluster settings](cluster-tools.md).
 - 1Password CLI: op command (when enabled)
 
 ### GUI Applications (Desktop Only)

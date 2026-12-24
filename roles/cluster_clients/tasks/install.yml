@@ -7,11 +7,31 @@
       - ansible_facts.user_uid | int != 0
       - cluster_requested | difference(cluster_clients_assets.keys() | list + ['helm', 'helm-diff']) | length == 0
 
-- name: Check the baseline Helm installation
+- name: Install Helm for chart operations or the Diff plugin
+  ansible.builtin.apt:
+    name: helm
+    state: present
+  become: true
+  when: workstation_helm | bool and not workstation_defer_vendor_packages
+
+- name: Check for an existing working Helm Diff plugin
   ansible.builtin.command:
-    argv: "{{ ['helm', 'diff', 'version'] if 'helm-diff' in cluster_requested else ['helm', 'version', '--short'] }}"
+    argv: [helm, diff, version]
+  register: cluster_clients_diff
   changed_when: false
-  when: not ansible_check_mode and ('helm' in cluster_requested or 'helm-diff' in cluster_requested)
+  failed_when: false
+  check_mode: false
+  when: workstation_helm_diff | bool
+
+- name: Preview a missing plugin without installing it
+  ansible.builtin.debug:
+    msg: Would install the signed Helm Diff release after Helm is available.
+  changed_when: true
+  when: ansible_check_mode and workstation_helm_diff | bool and cluster_clients_diff.rc != 0
+
+- name: Install the pinned signed Helm Diff release
+  ansible.builtin.script: install-helm-diff.sh
+  when: not ansible_check_mode and workstation_helm_diff | bool and cluster_clients_diff.rc != 0
 
 - name: Resolve selected user binaries and verify downloads on apply
   ansible.builtin.script:

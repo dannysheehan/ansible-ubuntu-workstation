@@ -2,6 +2,12 @@
 - name: Manage optional workstation tools
   hosts: all
   become: false
-  gather_subset: ["!all", "!min", platform, python, user]
+  gather_subset: ["!all", "!min", platform, distribution, python, user]
   roles:
+    - role: apt-repositories
+      apt_repositories_scope: extras
+      when:
+        - "'system-packages' not in ansible_skip_tags"
+        - workstation_tools_groups | default([]) | intersect(['iac', 'security']) | length > 0
+      tags: [always]
     - role: workstation_tools

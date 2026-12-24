@@ -29,11 +29,11 @@
 
     - name: Select every package without pulling in a runtime
       vars:
-        workstation_tools_groups: [cli, git, security, iac, network, containers, dev_checks]
+        workstation_tools_groups: [cli, git, security, iac, network, containers, dev_checks, media, encryption]
         socket_firewall_enabled: true
       ansible.builtin.assert:
         that:
-          - "['skopeo', 'trivy', 'gping', 'lazygit', 'jq', 'yamllint'] | difference(workstation_tools_packages) | length == 0"
+          - "['ffmpeg', 'gocryptfs', 'skopeo', 'trivy', 'gping', 'lazygit', 'jq', 'yamllint'] | difference(workstation_tools_packages) | length == 0"
           - "['docker', 'docker.io', 'docker-ce', 'colima', 'podman'] | intersect(workstation_tools_packages) | length == 0"
           - workstation_tools_binaries | sort == workstation_tools_assets.keys() | list | sort
         quiet: true
