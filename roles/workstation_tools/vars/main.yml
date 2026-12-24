@@ -2,7 +2,7 @@
 workstation_tools_catalog:
   media: [ffmpeg]
   encryption: [gocryptfs]
-  dev_checks: [python3, shellcheck]
+  dev_checks: [python3, shellcheck, pre-commit]
   cli: [jq, ripgrep, fd-find, bat, btop, tmux, direnv, just, du-dust, xh, tealdeer, shellcheck, shfmt]
   git: [git-delta, lazygit]
   security: [pre-commit, cosign, trivy]
