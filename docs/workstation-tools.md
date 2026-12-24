@@ -22,7 +22,7 @@ ai_tools_selected: [opencode, codex, claude, agy, copilot, grok, hermes]
 | `media` | Convert and inspect audio and video with FFmpeg. |
 | `encryption` | Install gocryptfs on Ubuntu. Mounting requires FUSE support. No mounts or credentials are configured. |
 | `dev_checks` | Run Python 3.12+ checks, lint shell scripts with ShellCheck and scan for secrets with Gitleaks. |
-| `cli` | Query JSON and YAML with jq and Mike Farah yq. Search with ripgrep and fd, preview with bat, inspect resources with btop and dust. Use tmux for persistent sessions, direnv for project environments, just for tasks, xh for HTTP, tealdeer for `tldr`, ShellCheck and shfmt for scripts. |
+| `cli` | Query JSON and YAML with jq and Mike Farah yq. Search with ripgrep and fd, preview with bat, read Markdown with Glow, inspect resources with btop and dust. Use tmux for persistent sessions, direnv for project environments, just for tasks, xh for HTTP, tealdeer for `tldr`, ShellCheck and shfmt for scripts. |
 | `git` | Inspect changes with delta and stage hunks in lazygit. Git settings stay in your dotfiles. |
 | `security` | Scan for secrets with Gitleaks, assess images with Trivy, generate SBOMs with Syft and verify signatures with Cosign. Install pre-commit hooks separately in trusted repositories. |
 | `iac` | Plan with Terraform or OpenTofu, orchestrate with Terragrunt, check modules with TFLint, generate documentation with terraform-docs, build images with Packer and use Vault. Check playbooks with ansible-lint and yamllint. |
@@ -70,3 +70,16 @@ They never install an engine, switch contexts or read kubeconfigs.
 For [Pi, ccusage and ah](../roles/ai_tools/README.md#pi-local-usage-reports-and-session-search),
 use the separate AI commands above. Keep session search opt-in on personal
 hosts and check workplace policy before installing log readers.
+
+## Reading Markdown
+
+Select the `cli` group to include [Glow](https://github.com/charmbracelet/glow).
+Run `glow README.md` to render a local file or `glow -p README.md` to page through it.
+
+On x86-64 Ubuntu and WSL the installer checks the pinned SHA-256 before
+extracting only the Glow executable into user storage. This avoids adding a
+system-wide APT source. For a new pin, verify the release's `checksums.txt`
+against `checksums.txt.sigstore.json` with Sigstore. Check the GitHub Actions
+issuer, Charm's shared release workflow and the Glow repository and version
+tag before copying the Linux archive digest. The installer uses the reviewed
+digest on each download. Use `make extras-upgrade` to refresh managed links.
