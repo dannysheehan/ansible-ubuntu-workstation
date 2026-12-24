@@ -17,11 +17,13 @@
 ### Environment Detection
 
 The playbook automatically detects your environment:
+
 - **GUI Desktop**: Full desktop with X11/Wayland, or an active display manager (gdm3, lightdm, sddm)
 - **Headless Server**: Terminal-only, no GUI
 - **WSL**: Windows Subsystem for Linux
 
 Based on detection, it installs appropriate packages:
+
 - CLI tools install on all environments
 - GUI applications only install on desktop environments
 - Snap packages skip WSL environments
@@ -272,17 +274,20 @@ make check ARGS="-K -e vagrant_workstation_enabled=true"
 ## Installed Software
 
 ### Base Packages (All Environments)
+
 - Bootstrap: ca-certificates, curl, git, gpg
 - CLI utilities include Zsh, plugins, zoxide, tree and bat.
 - Pinned GitHub releases include uv, uvx, chezmoi, Starship and fzf.
 
 ### CLI Tools (All Environments)
+
 - Editor: Neovim (stable Snap on regular Ubuntu; official releases on WSL)
 - GitHub: gh
 - Select Terraform and Vault with `iac`, Trivy with `security` and Helm with the [cluster settings](cluster-tools.md).
 - 1Password CLI: op command (when enabled)
 
 ### GUI Applications (Desktop Only)
+
 - Browsers: Brave (official APT repository), Google Chrome
 - Terminals: Warp Terminal
 - Cloud sync: Insync
@@ -291,6 +296,7 @@ make check ARGS="-K -e vagrant_workstation_enabled=true"
 - Snap packages: obsidian, telegram-desktop, postman, slack
 
 ### Optional: Vagrant/libvirt
+
 - Vagrant, libvirt/QEMU packages
 - vagrant-libvirt plugin
 - User added to kvm and libvirt groups

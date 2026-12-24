@@ -403,17 +403,17 @@ Git over SSH and commit signing have their own setup.
 3. In **Windows PowerShell**, install the Windows CLI if missing. Open a new
    terminal after installation so the updated PATH takes effect.
 
-```powershell
-winget install --id AgileBits.1Password.CLI --exact --source winget
-```
+   ```powershell
+   winget install --id AgileBits.1Password.CLI --exact --source winget
+   ```
 
 4. In a **local Ubuntu WSL tab**, verify Windows interoperability and approve
    the 1Password request. The vault check discards its output.
 
-```sh
-op.exe --version
-op.exe vault list >/dev/null && echo "Windows vault access OK"
-```
+   ```sh
+   op.exe --version
+   op.exe vault list >/dev/null && echo "Windows vault access OK"
+   ```
 
 If `op.exe` is missing, run `(Get-Command op.exe).Source` in a new PowerShell
 window. Check Windows PATH and WSL interoperability before continuing.
@@ -483,7 +483,6 @@ functions. Restore any SSH tunnels afterwards.
 The remote path assumes an authorized private LAN, Windows 11 22H2 or later
 for mirrored networking, WSL 2 and systemd inside Ubuntu. Use this section
 and the SSH steps below only if another computer will manage WSL over SSH.
-
 
 Check `wsl --version` and `wsl --list --verbose` in PowerShell. If appropriate
 merge the following into `%UserProfile%\.wslconfig`, preserving other settings.
@@ -607,7 +606,6 @@ A preview before the pin exists defers the version check until apply.
 Use a separate browser login per device. GitHub CLI can fall back to
 plaintext if the keyring fails. Continue with [account setup](#optional-personal-configuration)
 and the [storage checks](#check-storage-and-sign-in).
-
 
 ### Controller DSA import warning
 

@@ -45,6 +45,8 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - run: /usr/bin/python3 -c 'import yaml' || sudo apt-get install -y python3-yaml
       - name: Confirm the reviewed digest still matches
         env:
@@ -63,6 +65,7 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add roles/ai_tools/vars/main.yml
           git commit -m "Refresh reviewed $TOOL installer checksum"
-          git push origin "$branch"
+          # Use the job token only for this push, leaving the checkout uncredentialed.
+          git -c credential.helper= -c 'credential.https://github.com.helper=!gh auth git-credential' push origin "$branch"
           gh pr create --base main --head "$branch" --title "Refresh reviewed $TOOL installer checksum" \
             --body "Manual review supplied the digest. The workflow checked the current download without running it. Verify the diff before merging."
