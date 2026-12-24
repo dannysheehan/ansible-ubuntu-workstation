@@ -112,7 +112,7 @@ requests sudo only for tasks that need it.
 
 ### 3. Choose packages and preview
 
-For the tested CLI selection, copy the [WSL example](../inventory/examples/wsl-local.yml)
+For the base CLI selection, copy the [WSL example](../inventory/examples/wsl-local.yml)
 into a private local inventory. It leaves out gocryptfs, Prometheus and YARA-X.
 Review existing files before reusing them. The copy commands preserve them.
 
@@ -126,6 +126,11 @@ if [ ! -e inventory/private/host_vars/localhost.yml ]; then
 fi
 export TARGET=inventory/private/local.ini
 ```
+
+Edit `inventory/private/host_vars/localhost.yml` before running the plan.
+For a base install leave the optional tools off. To add Socket and AI clients
+later, follow [Socket and AI clients](#socket-and-ai-clients). If you enable
+them now, the full workstation apply will also install them.
 
 **Optional GNOME Keyring.** Before the first `make target-check`, confirm
 `ps -p 1 -o comm=` reports `systemd` and `systemctl --user is-active dbus.socket`
@@ -265,8 +270,119 @@ if you opened a new shell. Keep your selections in the same private host file.
   enable integration for the new distribution in Windows before testing it.
 - [Kubernetes, GitOps and Argo clients](cluster-tools.md) includes checks
   that work without connecting to a cluster.
-- [AI tools](../roles/ai_tools/README.md) use `export AI_INVENTORY="$TARGET"`.
-  Review the selection and run `make ai-check` before installing.
+- [Socket and AI clients](#socket-and-ai-clients) covers local installation,
+  verification and ongoing maintenance.
+
+## Socket and AI clients
+
+Start with the [base WSL settings](../inventory/examples/wsl-local.yml).
+For an existing install keep the current private inventory. Merge the desired
+keys into `inventory/private/host_vars/localhost.yml` once, preserving your
+keyring and package settings. These examples are additions, not complete
+inventories. Review the selection before running Ansible.
+
+- [Work](../inventory/examples/wsl-work.yml) shows Socket, Codex and Claude
+  with session utilities disabled. Use only approved clients and services.
+- [Personal](../inventory/examples/wsl-personal.yml) shows the full optional
+  tool groups, all eight clients including Pi, and the separate ccusage and
+  ah utilities. Review access to local session history before enabling them.
+
+### Select the inventory
+
+Run this in each new shell. The extras targets read `TARGET`. The standalone
+AI targets read `AI_INVENTORY` and can otherwise fall back to a different
+inventory. The full play uses `ai_tools_enabled` to opt into assistants.
+Standalone AI commands use `ai_tools_selected` directly, even when the full
+play has assistants disabled. Set `ai_tools_selected: []` for utilities only.
+
+```sh
+cd ~/PROJECTS/ansible-ubuntu-workstation
+export PATH="$HOME/.local/bin:$PATH"
+export TARGET=inventory/private/local.ini
+export AI_INVENTORY="$TARGET"
+make target-ping
+make target-plan
+```
+
+Confirm the target is only localhost. Use the dedicated previews below to
+check the selected binaries and clients.
+
+### Install and verify Socket Firewall
+
+For Socket alone set `socket_firewall_enabled: true` and leave
+`workstation_tools_groups` empty. The extras targets process every selected
+group. Run as your regular user. APT packages require sudo.
+
+```sh
+make extras-check
+make extras-install ARGS=-K
+make extras-check
+```
+
+Ensure your interactive Zsh configuration sources the file below. If
+chezmoi already provides this hook, skip editing your shell configuration.
+Otherwise add this line once to your Zsh startup file.
+
+```zsh
+[[ -r "$HOME/.config/socket/aliases.zsh" ]] && source "$HOME/.config/socket/aliases.zsh"
+```
+
+Reload with `exec zsh -l` and verify all six aliases.
+
+```zsh
+"$HOME/.local/bin/sfw" --version
+alias cargo pip pip3 uv npm npx
+```
+
+Each alias should invoke `$HOME/.local/bin/sfw`. These aliases only affect
+interactive Zsh commands. Direct executable calls, Make recipes, Ansible
+installers and AI subprocesses can bypass them. Use the explicit wrapper
+when required, for example `"$HOME/.local/bin/sfw" uv pip install ...`.
+
+### Install and verify AI clients
+
+Confirm `AI_INVENTORY` still points to your private inventory after the shell
+reload. Run the audit and preview first. No sudo or API tokens are needed.
+
+```sh
+export TARGET=inventory/private/local.ini
+export AI_INVENTORY="$TARGET"
+make ai-status
+make ai-check
+```
+
+Review the selected clients and any migration warnings. Install missing
+tools, verify the executables and repeat the preview to check for drift.
+
+```sh
+make ai-install
+make ai-verify
+make ai-check
+```
+
+Sign in to each approved client separately. Verification checks local
+executables and versions. It does not test provider accounts.
+
+### Maintain AI clients
+
+With the same inventory selected, check available versions and preview
+eligible upgrades.
+
+```sh
+make ai-outdated
+make ai-upgrade ARGS=--check
+```
+
+Only after reviewing the proposed changes, run the upgrade and verify again.
+
+```sh
+make ai-upgrade
+make ai-verify
+```
+
+Routine installation leaves existing clients in place. Some clients manage
+their own updates. See the [AI role guide](../roles/ai_tools/README.md)
+for tool-specific policies, upgrade holds and Hermes gateway precautions.
 
 ## Windows Hello and GitHub CLI
 

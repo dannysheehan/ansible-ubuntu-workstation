@@ -59,6 +59,7 @@ on the target. The older `make check` and `make apply` targets start Vagrant.
 - [Configuration and operations](docs/reference.md) covers environment overrides, package groups, testing and maintenance.
 - [Chezmoi](CHEZMOI.md) explains editable templates and conflict recovery.
 - [Key-only SSH hardening](roles/ssh_hardening/README.md) is a separate opt-in for a local Ubuntu desktop.
+- [WSL Socket and AI setup](docs/wsl.md#socket-and-ai-clients) includes work and personal examples, Zsh alias checks and the AI maintenance commands.
 - [AI tools](roles/ai_tools/README.md) documents `make ai-check AI_INVENTORY="$TARGET"` and explicit upgrades.
 - [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
 

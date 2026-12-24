@@ -1,0 +1,8 @@
+---
+# Merge these optional settings into the existing WSL localhost.yml.
+# Review the approved tools before installation. Keep session scanning off by default.
+socket_firewall_enabled: true
+ai_tools_enabled: true
+ai_tools_selected: [codex, claude]
+ai_utilities_enabled: false
+ai_utilities_selected: []
