@@ -18,9 +18,18 @@
       ansible.builtin.assert:
         that: workstation_tools_packages == ['git-delta', 'lazygit']
 
+    - name: Select only development check dependencies
+      vars:
+        workstation_tools_groups: [dev_checks, dev_checks]
+        socket_firewall_enabled: false
+      ansible.builtin.assert:
+        that:
+          - workstation_tools_packages == ['python3', 'shellcheck']
+          - workstation_tools_binaries == ['gitleaks']
+
     - name: Select every package without pulling in a runtime
       vars:
-        workstation_tools_groups: [cli, git, security, iac, network, containers]
+        workstation_tools_groups: [cli, git, security, iac, network, containers, dev_checks]
         socket_firewall_enabled: true
       ansible.builtin.assert:
         that:

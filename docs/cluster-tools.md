@@ -1,7 +1,6 @@
 # Kubernetes and GitOps clients
 
-Use the normal controller setup first. Set `TARGET` to your local or remote
-inventory file. The standalone commands run only the client role, without
+Use the normal controller setup first. Confirm the selected inventory with `make doctor`. The standalone commands run only the client role, without
 sudo. For example, use `inventory/private/local.ini` on WSL or
 `inventory/local` on a Mac.
 

@@ -1,0 +1,22 @@
+---
+- name: Verify Ubuntu workstation commands without provisioning
+  hosts: all
+  gather_facts: true
+  become: false
+  tasks:
+    - name: Require Ubuntu
+      ansible.builtin.assert:
+        that: ansible_facts.distribution == 'Ubuntu'
+
+    - name: Exercise selected core executables
+      ansible.builtin.command:
+        argv: ["{{ item }}", --version]
+      loop: >-
+        {{ ([base_uv_binary_path]
+           + ([base_user_shell] if 'zsh' in base_cli_packages else [])
+           + ([chezmoi_executable] if 'twpayne/chezmoi' in (base_github_releases | map(attribute='repository') | list) else [])
+           + (['/snap/bin/nvim' if neovim_install_method == 'snap' else '/usr/local/bin/nvim'] if neovim_enabled | bool else [])
+           + (['/usr/bin/gh'] if 'gh' in cli_tools_packages else [])
+           + (['/usr/bin/op'] if onepassword_enabled | bool else [])) }}
+      changed_when: false
+      check_mode: false

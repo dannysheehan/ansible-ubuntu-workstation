@@ -39,7 +39,8 @@ jobs:
       - name: Validate playbooks and test isolated homes
         run: |
           ansible-galaxy collection install -r requirements.yaml
-          ansible-playbook -i inventory/examples/remote.ini --syntax-check playbook.yaml
+          python3 tests/make-targets.py
+          make syntax TARGET=inventory/examples/remote.ini
           ansible-playbook -i inventory/examples/remote.ini --syntax-check developer-identity.yml
           ANSIBLE_INJECT_FACT_VARS=False ansible-playbook -i localhost, -c local --check tests/wsl-preview.yml
           python tests/identity.py

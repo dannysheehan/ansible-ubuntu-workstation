@@ -4,6 +4,9 @@
   gather_facts: true
   become: false
   tasks:
+    - name: Detect an active desktop without requiring sudo
+      ansible.builtin.import_tasks: tasks/desktop-environment.yml
+
     - name: Validate target for the default Ubuntu release assets
       ansible.builtin.assert:
         that:
@@ -23,4 +26,7 @@
           releases: "{{ base_github_releases | map(attribute='repository') | list }}"
           onepassword: "{{ onepassword_enabled }}"
           dotfiles: "{{ chezmoi_apply_enabled }}"
+          extras: "{{ workstation_tools_groups | default([]) }}"
+          socket: "{{ socket_firewall_enabled | bool }}"
+          ai_utilities: "{{ ai_utilities_selected if ai_utilities_enabled | bool else [] }}"
           ai: "{{ ai_tools_enabled | default(false) }}"

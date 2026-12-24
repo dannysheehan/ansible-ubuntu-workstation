@@ -1,19 +1,63 @@
+# One workstation per invocation. Makefile.local is a trusted, untracked override.
+.DEFAULT_GOAL := help
+-include Makefile.local
+INVENTORY ?= inventory/hosts
+target_origin := $(origin TARGET)
+TARGET ?= $(INVENTORY)
+ifeq ($(origin INVENTORY),command line)
+TARGET := $(INVENTORY)
+endif
+# A saved or explicit target wins over an old AI_INVENTORY export.
+# Make still gives an explicit command-line AI_INVENTORY highest priority.
+ifneq ($(target_origin),undefined)
+AI_INVENTORY := $(TARGET)
+else ifeq ($(origin INVENTORY),command line)
+AI_INVENTORY := $(TARGET)
+else
+AI_INVENTORY ?= $(TARGET)
+endif
+
 .PHONY: help up inventory ping bootstrap check apply apply-smoke destroy ssh status provision lint syntax install-requirements check-ubuntu-24-04-desktop apply-ubuntu-24-04-desktop destroy-ubuntu-24-04-desktop ssh-ubuntu-24-04-desktop status-ubuntu-24-04-desktop provision-ubuntu-24-04-desktop check-ubuntu-26-04-desktop apply-ubuntu-26-04-desktop destroy-ubuntu-26-04-desktop ssh-ubuntu-26-04-desktop status-ubuntu-26-04-desktop provision-ubuntu-26-04-desktop
 
+# Refuse legacy VM commands that would otherwise silently run on localhost.
+ifneq ($(origin VAGRANT_TARGET),undefined)
+ifneq ($(filter check apply apply-smoke inventory ping bootstrap smoke target-apply target-check target-ping,$(MAKECMDGOALS)),)
+$(error Use make vagrant-check or vagrant-apply with VAGRANT_TARGET, or unset VAGRANT_TARGET)
+endif
+endif
 VAGRANT_DIR ?= vagrant
 VAGRANT_TARGET ?= ubuntu-24.04
-INVENTORY ?= $(VAGRANT_DIR)/$(VAGRANT_TARGET)-inventory.ini
 PLAYBOOK ?= playbook.yaml
 ARGS ?=
 export VAGRANT_DEFAULT_PROVIDER ?= libvirt
 export VAGRANT_TARGET
+override VM_INVENTORY := $(VAGRANT_DIR)/$(VAGRANT_TARGET)-inventory.ini
 
 # ansible-core 2.21.7 and 2.22.1 import DSA even on local runs (ansible/ansible#88014).
 # Remove when upstream drops the import. An explicit PYTHONWARNINGS takes priority.
 export PYTHONWARNINGS ?= ignore:DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.:UserWarning:ansible._internal._ssh._ssh_agent
 
+# Keep combined apply and verification in sequence even with make -j.
+.NOTPARALLEL:
+.PHONY: doctor plan target-plan smoke require-ai-target
+inventory ping syntax check apply smoke: require-target
+ai-status ai-check ai-install ai-outdated ai-upgrade ai-verify: require-ai-target
+
+require-ai-target:
+	@test -n "$(AI_INVENTORY)" && test -f "$(AI_INVENTORY)" || { echo 'Missing AI inventory. Check TARGET and AI_INVENTORY.'; exit 2; }
+
+doctor: require-target ## Inspect the selected host, profile and tool availability
+	@test -x "$(ANSIBLE_BIN)/ansible-playbook" || { echo 'Controller missing. Run make setup first.'; exit 2; }
+	@echo "Inventory: $(TARGET) | AI inventory: $(AI_INVENTORY)"
+	$(ANSIBLE_BIN)/ansible-playbook -i "$(TARGET)" doctor.yml --check $(ARGS)
+
+plan: require-target ## Show selected packages and features without installing
+	$(ANSIBLE_BIN)/ansible-playbook -i "$(TARGET)" workstation-plan.yml --check $(ARGS)
+
+target-plan: plan ## Alias for plan
+
 help: ## Show available commands
-	@grep -E '^[a-zA-Z0-9_-]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-34s %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z0-9_-]+:.*##' Makefile | awk -F ':.*## ' '{printf "  %-34s %s\n", $$1, $$2}'
 
 .PHONY: setup
 setup: ## Prepare controller tooling without starting Vagrant
@@ -22,80 +66,113 @@ setup: ## Prepare controller tooling without starting Vagrant
 	.venv/bin/ansible-galaxy collection install -r requirements.yaml
 
 install-requirements: ## Install Ansible Galaxy requirements
-	ansible-galaxy collection install -r requirements.yaml
+	$(ANSIBLE_BIN)/ansible-galaxy collection install -r requirements.yaml
 
 syntax: ## Run playbook syntax check
-	ansible-playbook --syntax-check $(PLAYBOOK) $(ARGS)
+	$(ANSIBLE_BIN)/ansible-playbook -i "$(TARGET)" --syntax-check $(PLAYBOOK) $(ARGS)
+	$(ANSIBLE_BIN)/ansible-playbook -i "$(TARGET)" --syntax-check doctor.yml
+	$(ANSIBLE_BIN)/ansible-playbook -i "$(TARGET)" --syntax-check workstation-plan.yml
+	$(ANSIBLE_BIN)/ansible-playbook -i "$(TARGET)" --syntax-check verify.yaml
 
 lint: ## Run ansible-lint against the playbook
-	ansible-lint $(PLAYBOOK) $(ARGS)
+	$(ANSIBLE_BIN)/ansible-lint $(PLAYBOOK) doctor.yml workstation-plan.yml verify.yaml $(ARGS)
 
-up: ## Start the Vagrant VM
-	cd $(VAGRANT_DIR) && vagrant up $(VAGRANT_TARGET)
+inventory: ## Show inventory groups and hosts
+	$(ANSIBLE_BIN)/ansible-inventory -i "$(TARGET)" --graph
 
-inventory: up ## Generate Ansible inventory from the current Vagrant VM
-	cd $(VAGRANT_DIR) && ./bootstrap.sh $(notdir $(INVENTORY)) $(VAGRANT_TARGET)
+ping: ## Check connectivity to the selected workstation
+	$(ANSIBLE_BIN)/ansible -i "$(TARGET)" all -m ansible.builtin.ping $(ARGS)
 
-ping: inventory ## Verify Ansible can reach the Vagrant VM
-	ansible -i $(INVENTORY) vagrant_hosts -m ping $(ARGS)
+bootstrap: ping ## Check the selected workstation after setup
 
-bootstrap: ping ## Start VM, generate inventory, and test connectivity
+check: ## Preview workstation changes
+	$(ANSIBLE_BIN)/ansible-playbook -i "$(TARGET)" --check --diff $(PLAYBOOK) $(ARGS)
 
-check: inventory ## Run the playbook in check mode against the Vagrant VM
-	ansible-playbook -i $(INVENTORY) --check --diff $(PLAYBOOK) $(ARGS)
+apply: ## Apply the workstation profile
+	$(ANSIBLE_BIN)/ansible-playbook -i "$(TARGET)" $(PLAYBOOK) $(ARGS)
 
-apply: inventory ## Run the playbook against the Vagrant VM
-	ansible-playbook -i $(INVENTORY) $(PLAYBOOK) $(ARGS)
+smoke: ## Verify installed workstation tools
+	$(ANSIBLE_BIN)/ansible-playbook -i "$(TARGET)" verify.yaml $(ARGS)
 
-destroy: ## Destroy the Vagrant VM
-	cd $(VAGRANT_DIR) && vagrant destroy -f $(VAGRANT_TARGET)
+apply-smoke: apply smoke ## Apply and verify the workstation
 
-ssh: ## SSH into the Vagrant VM
-	cd $(VAGRANT_DIR) && vagrant ssh $(VAGRANT_TARGET)
+.PHONY: vagrant-up vagrant-inventory vagrant-ping vagrant-bootstrap vagrant-check vagrant-apply vagrant-smoke vagrant-apply-smoke
+.PHONY: vagrant-destroy vagrant-ssh vagrant-status vagrant-provision
+vagrant-up: ## Start the selected VM
+	cd "$(VAGRANT_DIR)" && vagrant up "$(VAGRANT_TARGET)"
 
-status: ## Show Vagrant VM status
-	cd $(VAGRANT_DIR) && vagrant status $(VAGRANT_TARGET)
+vagrant-inventory: vagrant-up ## Generate the VM inventory
+	cd "$(VAGRANT_DIR)" && ./bootstrap.sh "$(notdir $(VM_INVENTORY))" "$(VAGRANT_TARGET)"
 
-provision: ## Re-run Vagrant provisioning for the VM
-	cd $(VAGRANT_DIR) && vagrant provision $(VAGRANT_TARGET)
+vagrant-ping: vagrant-inventory ## Verify VM connectivity
+	$(ANSIBLE_BIN)/ansible -i "$(VM_INVENTORY)" vagrant_hosts -m ping $(ARGS)
+
+vagrant-bootstrap: vagrant-ping ## Start the VM and test SSH
+
+vagrant-check: vagrant-inventory ## Preview the workstation on the VM
+	$(ANSIBLE_BIN)/ansible-playbook -i "$(VM_INVENTORY)" --check --diff $(PLAYBOOK) $(ARGS)
+
+vagrant-apply: vagrant-inventory ## Provision the VM
+	$(ANSIBLE_BIN)/ansible-playbook -i "$(VM_INVENTORY)" $(PLAYBOOK) $(ARGS)
+
+vagrant-smoke: vagrant-inventory ## Verify the VM
+	$(ANSIBLE_BIN)/ansible-playbook -i "$(VM_INVENTORY)" verify.yaml $(ARGS)
+
+vagrant-apply-smoke: vagrant-apply vagrant-smoke ## Provision and verify the VM
+
+vagrant-destroy: ## Destroy the selected disposable VM
+	cd "$(VAGRANT_DIR)" && vagrant destroy -f "$(VAGRANT_TARGET)"
+
+vagrant-ssh: ## Connect to the VM
+vagrant-status: ## Show VM status
+vagrant-provision: ## Rerun VM provisioning
+vagrant-ssh vagrant-status vagrant-provision:
+	cd "$(VAGRANT_DIR)" && vagrant $(patsubst vagrant-%,%,$@) "$(VAGRANT_TARGET)"
+
+up: vagrant-up
+destroy: vagrant-destroy
+ssh: vagrant-ssh
+status: vagrant-status
+provision: vagrant-provision
 
 check-ubuntu-24-04-desktop: ## Run check mode against Ubuntu 24.04 desktop VM
-	$(MAKE) check VAGRANT_TARGET=ubuntu-24.04-desktop
+	$(MAKE) vagrant-check VAGRANT_TARGET=ubuntu-24.04-desktop
 
 apply-ubuntu-24-04-desktop: ## Run playbook against Ubuntu 24.04 desktop VM
-	$(MAKE) apply VAGRANT_TARGET=ubuntu-24.04-desktop
+	$(MAKE) vagrant-apply VAGRANT_TARGET=ubuntu-24.04-desktop
 
 destroy-ubuntu-24-04-desktop: ## Destroy the Ubuntu 24.04 desktop VM
-	$(MAKE) destroy VAGRANT_TARGET=ubuntu-24.04-desktop
+	$(MAKE) vagrant-destroy VAGRANT_TARGET=ubuntu-24.04-desktop
 
 ssh-ubuntu-24-04-desktop: ## SSH into the Ubuntu 24.04 desktop VM
-	$(MAKE) ssh VAGRANT_TARGET=ubuntu-24.04-desktop
+	$(MAKE) vagrant-ssh VAGRANT_TARGET=ubuntu-24.04-desktop
 
 status-ubuntu-24-04-desktop: ## Show status of the Ubuntu 24.04 desktop VM
-	$(MAKE) status VAGRANT_TARGET=ubuntu-24.04-desktop
+	$(MAKE) vagrant-status VAGRANT_TARGET=ubuntu-24.04-desktop
 
 provision-ubuntu-24-04-desktop: ## Re-run provisioning for the Ubuntu 24.04 desktop VM
-	$(MAKE) provision VAGRANT_TARGET=ubuntu-24.04-desktop
+	$(MAKE) vagrant-provision VAGRANT_TARGET=ubuntu-24.04-desktop
 
 check-ubuntu-26-04-desktop: ## Run check mode against Ubuntu 26.04 desktop VM
-	$(MAKE) check VAGRANT_TARGET=ubuntu-26.04-desktop
+	$(MAKE) vagrant-check VAGRANT_TARGET=ubuntu-26.04-desktop
 
 apply-ubuntu-26-04-desktop: ## Run playbook against Ubuntu 26.04 desktop VM
-	$(MAKE) apply VAGRANT_TARGET=ubuntu-26.04-desktop
+	$(MAKE) vagrant-apply VAGRANT_TARGET=ubuntu-26.04-desktop
 
 destroy-ubuntu-26-04-desktop: ## Destroy the Ubuntu 26.04 desktop VM
-	$(MAKE) destroy VAGRANT_TARGET=ubuntu-26.04-desktop
+	$(MAKE) vagrant-destroy VAGRANT_TARGET=ubuntu-26.04-desktop
 
 ssh-ubuntu-26-04-desktop: ## SSH into the Ubuntu 26.04 desktop VM
-	$(MAKE) ssh VAGRANT_TARGET=ubuntu-26.04-desktop
+	$(MAKE) vagrant-ssh VAGRANT_TARGET=ubuntu-26.04-desktop
 
 status-ubuntu-26-04-desktop: ## Show Ubuntu 26.04 desktop VM status
-	$(MAKE) status VAGRANT_TARGET=ubuntu-26.04-desktop
+	$(MAKE) vagrant-status VAGRANT_TARGET=ubuntu-26.04-desktop
 
 provision-ubuntu-26-04-desktop: ## Re-run provisioning for the Ubuntu 26.04 desktop VM
-	$(MAKE) provision VAGRANT_TARGET=ubuntu-26.04-desktop
+	$(MAKE) vagrant-provision VAGRANT_TARGET=ubuntu-26.04-desktop
 
-ANSIBLE_BIN ?= $(if $(wildcard .venv/bin/ansible-playbook),.venv/bin,$(dir $(shell command -v ansible-playbook)))
+# Prefer the isolated controller, with a PATH fallback for existing installations.
+ANSIBLE_BIN ?= $(if $(wildcard .venv/bin/ansible-playbook),.venv/bin,$(or $(patsubst %/,%,$(dir $(shell command -v ansible-playbook))),.venv/bin))
 
 # Use the controller warning policy and run only against this Ubuntu machine.
 # The keyring task has its own WSL kernel guard.
@@ -106,16 +183,15 @@ github-credentials-check: ## Preview local gh and WSL keyring prerequisites
 github-credentials-apply: ## Install local gh and WSL keyring prerequisites
 	$(ANSIBLE_BIN)/ansible-playbook -i localhost, -c local github-credentials.yml -e github_wsl_keyring_enabled=true $(ARGS)
 
-AI_INVENTORY ?= $(if $(filter file,$(origin INVENTORY)),inventory/hosts,$(INVENTORY))
 .PHONY: ai-status ai-check ai-install
 ai-status: ## Audit AI CLI paths and versions without installing
-	$(ANSIBLE_BIN)/ansible-playbook -i $(AI_INVENTORY) ai-tools.yml $(ARGS) -e '{"ai_tools_audit_only":true}'
+	$(ANSIBLE_BIN)/ansible-playbook -i "$(AI_INVENTORY)" ai-tools.yml $(ARGS) -e '{"ai_tools_audit_only":true}'
 
 ai-check: ## Preview missing AI tools and OpenCode V1 migrations
-	$(ANSIBLE_BIN)/ansible-playbook -i $(AI_INVENTORY) ai-tools.yml --check $(ARGS)
+	$(ANSIBLE_BIN)/ansible-playbook -i "$(AI_INVENTORY)" ai-tools.yml --check $(ARGS)
 
 ai-install: ## Install selected AI CLIs as the desktop user
-	$(ANSIBLE_BIN)/ansible-playbook -i $(AI_INVENTORY) ai-tools.yml $(ARGS)
+	$(ANSIBLE_BIN)/ansible-playbook -i "$(AI_INVENTORY)" ai-tools.yml $(ARGS)
 
 .PHONY: ssh-hardening-check ssh-harden
 ssh-hardening-check: ## Preview local SSH hardening after a round-trip login test
@@ -129,31 +205,22 @@ ai-outdated: ## Compare installed AI tools with vendor stable releases
 ai-upgrade: ## Update eligible AI tools (ARGS=--check previews)
 ai-verify: ## Verify AI tool versions and default Hermes gateway
 ai-outdated ai-upgrade ai-verify:
-	$(ANSIBLE_BIN)/ansible-playbook -i $(AI_INVENTORY) ai-tools.yml $(ARGS) -e ai_tools_action=$(patsubst ai-%,%,$@)
+	$(ANSIBLE_BIN)/ansible-playbook -i "$(AI_INVENTORY)" ai-tools.yml $(ARGS) -e ai_tools_action=$(patsubst ai-%,%,$@)
 
-# Explicit target selection keeps normal workstation runs independent of Vagrant.
+
 .PHONY: require-target target-ping target-check target-apply identity-key identity-check
 require-target:
-	@test -n "$(TARGET)" && test -f "$(TARGET)" || { echo 'Set TARGET to one inventory file.' >&2; exit 2; }
+	@test -n "$(TARGET)" && test -f "$(TARGET)" || { echo 'Missing inventory. Set TARGET to an existing inventory file.' >&2; exit 2; }
 
-target-ping: require-target ## Test one workstation inventory (TARGET=path)
-	$(ANSIBLE_BIN)/ansible -i "$(TARGET)" all -m ansible.builtin.ping $(ARGS)
-
-target-check: require-target ## Preview the selected workstation (TARGET=path)
-	$(ANSIBLE_BIN)/ansible-playbook -i "$(TARGET)" --check --diff $(PLAYBOOK) $(ARGS)
-
-target-apply: require-target ## Provision the selected workstation (TARGET=path)
-	$(ANSIBLE_BIN)/ansible-playbook -i "$(TARGET)" $(PLAYBOOK) $(ARGS)
+target-ping: ping ## Alias for ping
+target-check: check ## Alias for check
+target-apply: apply ## Alias for apply
 
 identity-key: ## Interactively prepare a GitHub key on this machine
 	./scripts/github-key.zsh
 
 identity-check: require-target ## Inspect public fingerprint and Git configuration (TARGET=path)
 	$(ANSIBLE_BIN)/ansible-playbook -i "$(TARGET)" developer-identity.yml $(ARGS)
-
-.PHONY: target-plan
-target-plan: require-target ## Inspect Ubuntu feature and package selection without sudo
-	$(ANSIBLE_BIN)/ansible-playbook -i "$(TARGET)" workstation-plan.yml --check $(ARGS)
 
 .PHONY: cluster-check cluster-install cluster-upgrade
 cluster-check: require-target ## Preview the selected Kubernetes, GitOps and Cilium clients

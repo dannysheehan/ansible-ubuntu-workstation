@@ -1,5 +1,6 @@
 ---
 workstation_tools_catalog:
+  dev_checks: [python3, shellcheck]
   cli: [jq, ripgrep, fd-find, bat, btop, tmux, direnv, just, du-dust, xh, tealdeer, shellcheck, shfmt]
   git: [git-delta, lazygit]
   security: [pre-commit, cosign, trivy]
@@ -8,6 +9,7 @@ workstation_tools_catalog:
   containers: [skopeo]
 
 workstation_tools_releases:
+  dev_checks: [gitleaks]
   cli: [yq]
   git: []
   security: [gitleaks, syft]

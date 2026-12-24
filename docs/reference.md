@@ -173,7 +173,7 @@ For VM testing, bootstrap the existing Vagrant target and run the focused
 playbook with its generated inventory:
 
 ```sh
-make bootstrap
+make vagrant-bootstrap
 ansible-playbook -i vagrant/ubuntu-24.04-inventory.ini neovim.yaml
 ansible-playbook -i vagrant/ubuntu-24.04-inventory.ini neovim.yaml
 ansible-playbook -i vagrant/ubuntu-24.04-inventory.ini tests/neovim-smoke.yml
@@ -196,7 +196,7 @@ The existing desktop roles also install:
   is enabled by default. Existing settings are preserved. Set
   `gui_apps_zed_enabled: false` to omit it.
 
-Both are included on the next desktop deployment with `ansible-playbook -K playbook.yaml`.
+Both are included on the next desktop deployment with `make apply ARGS=-K`.
 The package list in `group_vars/all.yml` overrides the role defaults, so keep both
 lists in sync when changing the standard applications. Zed requires a working
 Vulkan graphics driver and desktop portal backend; the playbook installs runtime
@@ -204,52 +204,35 @@ libraries but does not replace graphics drivers.
 
 ## Common Commands
 
-Syntax check:
+Run from the checkout after `make setup`. Confirm the inventory before
+deployment. For an SSH target append `TARGET=inventory/private/remote.ini`
+to each command. Direct Ansible invocations ignore Makefile.local.
 
-```bash
-ansible-playbook --syntax-check playbook.yaml
-```
-
-Preview changes:
-
-```bash
-ansible-playbook --check -K playbook.yaml
-```
-
-Apply changes:
-
-```bash
-ansible-playbook -K playbook.yaml
-```
-
-Run linting:
-
-```bash
-ansible-lint playbook.yaml
-```
-
-Inspect inventory:
-
-```bash
-ansible-inventory --list
+```sh
+make inventory
+make doctor
+make plan
+make check ARGS=-K
+make apply ARGS=-K
+make smoke
 ```
 
 ## Selective Installation
 
-Use tags to select components. The base and repository tasks use the always tag and can also run.
+Preview a selection with tags. Replace `check` with `apply` after review. The base and repository tasks use the always tag and can also run.
 
 ```bash
 # Select CLI tools
-ansible-playbook -K playbook.yaml --tags cli-tools
+make check ARGS="-K --tags cli-tools"
 
 # Select GUI applications
-ansible-playbook -K playbook.yaml --tags gui
+make check ARGS="-K --tags gui"
 
 # Install base packages only
-ansible-playbook -K playbook.yaml --tags base
+make check ARGS="-K --tags base"
 
 # Install everything except GUI apps
-ansible-playbook -K playbook.yaml --skip-tags gui
+make check ARGS="-K --skip-tags gui"
 ```
 
 ## Configuration
@@ -260,15 +243,15 @@ Override auto-detection if needed:
 
 ```bash
 # Force GUI apps on headless system
-ansible-playbook -K playbook.yaml --extra-vars "workstation_install_gui_apps=true"
+make check ARGS="-K -e workstation_install_gui_apps=true"
 
 # Skip GUI apps on desktop
-ansible-playbook -K playbook.yaml --extra-vars "workstation_install_gui_apps=false"
+make check ARGS="-K -e workstation_install_gui_apps=false"
 ```
 
 ### Optional Features
 
-Enable optional features in `group_vars/all.yml`:
+Set optional features in the selected inventory’s host variables file.
 
 ```yaml
 # Enable Vagrant/libvirt support
@@ -281,7 +264,7 @@ onepassword_enabled: true
 Or via command line:
 
 ```bash
-ansible-playbook -K playbook.yaml --extra-vars "vagrant_workstation_enabled=true"
+make check ARGS="-K -e vagrant_workstation_enabled=true"
 ```
 
 ## Installed Software
@@ -322,15 +305,15 @@ This is an integration test harness, not a replacement for `ansible-lint`. The r
 ```bash
 make syntax
 make lint
-make bootstrap
-make check
+make vagrant-bootstrap
+make vagrant-check
 ```
 
 The default Vagrant target is `ubuntu-24.04`. To run the same workflow against the Ubuntu 26.04 desktop target:
 
 ```bash
-make bootstrap VAGRANT_TARGET=ubuntu-26.04-desktop
-make check VAGRANT_TARGET=ubuntu-26.04-desktop
+make vagrant-bootstrap VAGRANT_TARGET=ubuntu-26.04-desktop
+make vagrant-check VAGRANT_TARGET=ubuntu-26.04-desktop
 ```
 
 Convenience targets are also available:
@@ -377,52 +360,52 @@ What each step proves:
 
 - `make syntax` verifies Ansible can parse the playbook, roles, handlers, and variables.
 - `make lint` catches style, idempotence, and common Ansible correctness issues.
-- `make bootstrap` creates or starts the Ubuntu VM, generates a temporary inventory, and verifies SSH connectivity with Ansible.
-- `make check` runs the workstation playbook against the VM in Ansible check mode with diffs enabled.
+- `make vagrant-bootstrap` creates or starts the Ubuntu VM, generates a temporary inventory, and verifies SSH connectivity with Ansible.
+- `make vagrant-check` runs the workstation playbook against the VM in Ansible check mode with diffs enabled.
 
-`make check` is useful before changing a real workstation because it exercises host facts, privilege escalation, repositories, package task structure, handlers, role ordering, and variable wiring on a clean Ubuntu target.
+`make vagrant-check` is useful before changing a real workstation because it exercises host facts, privilege escalation, repositories, package task structure, handlers, role ordering, and variable wiring on a clean Ubuntu target.
 
 For a full convergence test, run the playbook against the disposable VM:
 
 ```bash
-make apply
-make apply
+make vagrant-apply
+make vagrant-apply
 ```
 
-The first `make apply` performs the installation. The second run should be mostly idempotent.
+The first `make vagrant-apply` performs the installation. The second run should be mostly idempotent.
 
 For faster feedback, test one role at a time:
 
 ```bash
-make check ARGS="--tags base"
-make check ARGS="--tags cli-tools"
-make check ARGS="--tags gui"
-make check ARGS="--extra-vars vagrant_workstation_enabled=true --tags vagrant"
+make vagrant-check ARGS="--tags base"
+make vagrant-check ARGS="--tags cli-tools"
+make vagrant-check ARGS="--tags gui"
+make vagrant-check ARGS="--extra-vars vagrant_workstation_enabled=true --tags vagrant"
 ```
 
 Destroy and recreate the VM when you need a clean target:
 
 ```bash
-make destroy
-make bootstrap
+make vagrant-destroy
+make vagrant-bootstrap
 ```
 
 Common test commands:
 
 ```bash
-make bootstrap
-make check
-make apply
-make apply-smoke
-make ssh
-make status
-make destroy
+make vagrant-bootstrap
+make vagrant-check
+make vagrant-apply
+make vagrant-apply-smoke
+make vagrant-ssh
+make vagrant-status
+make vagrant-destroy
 ```
 
 The VM inventory is generated at `vagrant/<target>-inventory.ini` from `vagrant ssh-config`. Pass extra Ansible arguments with `ARGS`:
 
 ```bash
-make check ARGS="--tags base"
+make vagrant-check ARGS="--tags base"
 ```
 
 ## Migration from Previous Version

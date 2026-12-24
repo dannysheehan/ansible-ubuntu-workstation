@@ -17,6 +17,12 @@
       - not workstation_tools_binaries or ansible_facts.architecture == 'x86_64'
       - workstation_tools_binaries | difference(workstation_tools_assets.keys() | list) | length == 0
 
+- name: Check the target Python baseline for development checks
+  ansible.builtin.assert:
+    that: ansible_facts.python.version.major == 3 and ansible_facts.python.version.minor >= 12
+    fail_msg: Use a Python 3.12+ target interpreter for dev_checks on Ubuntu 24.04 or newer.
+  when: "'dev_checks' in workstation_tools_groups"
+
 - name: Verify Windows Docker Desktop integration without starting a daemon
   ansible.builtin.command:
     argv: "{{ item }}"
