@@ -36,3 +36,40 @@ Dependency review blocks newly introduced moderate or higher vulnerabilities
 in supported dependencies. CodeQL checks source and workflow code. Review
 Galaxy updates and external installer checksums separately. The hosted tests
 use temporary homes and disposable machines. Never supply workstation secrets.
+
+## Local hooks
+
+On a development machine, include `dev_checks` in `workstation_tools_groups`
+or install pre-commit 3.6+, Gitleaks 8.30.1, ShellCheck and Zsh yourself.
+The `security` group still provides pre-commit and Gitleaks. The playbook
+provides tools on the target. Enable hooks separately where you commit.
+
+Review `.pre-commit-config.yaml` before installing or running hooks. They
+execute code from this checkout and pinned upstream projects. The first
+run downloads Python environments. In WSL run the Linux tools inside WSL.
+Skip this step for tarballs and repositories managed by a corporate hooks
+policy. Leave an existing `core.hooksPath` in place.
+
+From a trusted Git checkout run
+
+```sh
+make hooks-install
+make hooks-check
+```
+
+- Installation is local to the checkout. The standard installer chains an
+  existing pre-commit hook. Use `make hooks-uninstall` to restore it.
+- Commits check staged content. Review any whitespace, line ending or final
+  newline fixes with `git diff`, then stage only the intended edits and retry.
+- `make hooks-check` runs file checks across tracked files without installing
+  a Git hook. Gitleaks still checks only staged changes. Before publication
+  scan history with `gitleaks git --log-opts=--all --redact=100 .`.
+- Use `make hooks-update` for a manual refresh. Review the frozen revisions
+  and run the checks before committing. Renovate also proposes updates.
+  Coordinate changes with the other workstation repository using `make parity`.
+
+The required **Controller tests** job scans the PR commit range with Gitleaks
+before running hooks, checks workflow files with actionlint, tests hook
+installation in a temporary repository and runs Ansible lint. A fixup commit
+will leave an earlier leaked secret in the scan range. Follow [SECURITY.md](SECURITY.md)
+if a real credential is exposed.

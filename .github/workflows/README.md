@@ -36,8 +36,8 @@ run it manually with a public sibling named `ansible-macos-workstation`.
 
 ## Branch Protection
 
-For the current GitHub Flow model, protect `main` and require the CI status check
-from `ci.yml` before merging pull requests.
+Protect `main` and require Controller tests and Dependency review from
+`review.yml` plus Lint and validate Ansible from `ci.yml` before merging.
 
 ## Notes
 

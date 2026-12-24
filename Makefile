@@ -246,3 +246,18 @@ extras-upgrade: require-target ## Refresh only selected workstation groups
 PEER ?= ../ansible-macos-workstation
 parity: ## Compare shared settings against the other checkout (PEER=path)
 	$(ANSIBLE_BIN)/python scripts/check-parity.py "$(PEER)"
+
+.PHONY: hooks-install hooks-check hooks-update hooks-uninstall
+hooks-install: ## Prepare hooks for this trusted checkout only
+	@for tool in gitleaks shellcheck zsh pre-commit; do command -v "$$tool" >/dev/null || { echo "Missing $$tool"; exit 1; }; done
+	pre-commit install-hooks
+	pre-commit install
+
+hooks-check: ## Run repository checks without installing Git hooks
+	pre-commit run --all-files
+
+hooks-update: ## Refresh frozen hook revisions for review
+	pre-commit autoupdate --freeze
+
+hooks-uninstall: ## Restore the previous pre-commit hook if present
+	pre-commit uninstall

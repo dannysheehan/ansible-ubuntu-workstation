@@ -7,6 +7,8 @@ WSL. The baseline includes Zsh, Git tooling, Neovim, chezmoi, Starship, fzf
 and uv. Select infrastructure tools by group. Review the [package lists](group_vars/all.yml) before applying.
 A private dotfiles repository and GitHub account are optional.
 
+Contributors can [enable local Git checks](CONTRIBUTING.md#local-hooks) in a trusted checkout.
+
 ## Start here
 
 | Situation | Guide |
