@@ -49,6 +49,7 @@ ansible-playbook --syntax-check playbook.yaml
 ## Variable Structure
 
 Main variables in playbook.yaml:
+
 - `packages_to_install` - Standard APT packages
 - `snaps_to_install` - Snap packages with classic/strict confinement options
 - `pipx_to_install` - Python applications via pipx

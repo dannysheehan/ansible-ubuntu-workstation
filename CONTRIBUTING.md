@@ -64,6 +64,11 @@ make hooks-check
 - `make hooks-check` runs file checks across tracked files without installing
   a Git hook. Gitleaks still checks only staged changes. Before publication
   scan history with `gitleaks git --log-opts=--all --redact=100 .`.
+- Zizmor audits workflow and hook configurations offline, without a GitHub
+  token. CI also runs actionlint to check workflow syntax and expressions.
+- Markdownlint checks headings, lists, links and fenced blocks. Long lines
+  and table spacing are unrestricted. A skill's front matter can supply its
+  title. The first run downloads an isolated Node runtime and npm packages.
 - Use `make hooks-update` for a manual refresh. Review the frozen revisions
   and run the checks before committing. Renovate also proposes updates.
   Coordinate changes with the other workstation repository using `make parity`.

@@ -14,7 +14,8 @@ The CI workflow runs on:
 
 The workflow validates the Ansible workstation automation by:
 
-- running Super-Linter for Bash and Markdown checks
+- checking shell scripts and Markdown with pre-commit on pushes and manual runs
+  (pull requests run these checks once in the full Controller tests suite)
 - installing the repository Python tooling from `requirements.txt`
 - installing Ansible collections from `requirements.yaml`
 - running `ansible-lint playbook.yaml`

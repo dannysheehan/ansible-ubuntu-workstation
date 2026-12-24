@@ -7,6 +7,7 @@ Start with [developer identity and an optional dotfiles checkout](docs/bootstrap
 This repository provisions workstation packages with Ansible, and uses chezmoi to manage user dotfiles.
 
 In this setup:
+
 - Ansible installs tools like zsh, chezmoi, and starship.
 - Ansible creates a minimal `~/.zshrc` only if one does not exist.
 - Your real shell setup should be managed in chezmoi (for example `dot_zshrc.tmpl`).
@@ -18,82 +19,82 @@ Use this sequence when setting up or updating shell dotfiles.
 
 1. Confirm chezmoi is available
 
-```bash
-chezmoi --version
-```
+   ```bash
+   chezmoi --version
+   ```
 
 2. Check where your source files live
 
-```bash
-chezmoi source-path
-```
+   ```bash
+   chezmoi source-path
+   ```
 
 3. Initialize chezmoi from your dotfiles repo (first time only)
 
-```bash
-chezmoi init https://github.com/<you>/<dotfiles-repo>.git
-```
+   ```bash
+   chezmoi init https://github.com/<you>/<dotfiles-repo>.git
+   ```
 
 4. Edit managed files
 
-```bash
-chezmoi edit ~/.zshrc
-chezmoi edit ~/.config/starship.toml
-```
+   ```bash
+   chezmoi edit ~/.zshrc
+   chezmoi edit ~/.config/starship.toml
+   ```
 
 5. Review pending changes
 
-```bash
-chezmoi diff
-```
+   ```bash
+   chezmoi diff
+   ```
 
 6. Apply changes to your home directory
 
-```bash
-chezmoi apply
-```
+   ```bash
+   chezmoi apply
+   ```
 
 7. Reload shell
 
-```bash
-exec zsh
-```
+   ```bash
+   exec zsh
+   ```
 
 ## Typical Day-To-Day Workflow
 
 1. Edit with chezmoi:
 
-```bash
-chezmoi edit ~/.zshrc
-```
+   ```bash
+   chezmoi edit ~/.zshrc
+   ```
 
 2. If templates are involved, test rendering:
 
-```bash
-chezmoi execute-template < "$(chezmoi source-path)/dot_zshrc.tmpl" | zsh -n
-```
+   ```bash
+   chezmoi execute-template < "$(chezmoi source-path)/dot_zshrc.tmpl" | zsh -n
+   ```
 
 3. See what will change:
 
-```bash
-chezmoi diff
-```
+   ```bash
+   chezmoi diff
+   ```
 
 4. Apply:
 
-```bash
-chezmoi apply
-```
+   ```bash
+   chezmoi apply
+   ```
 
 5. Commit and push your dotfiles repo (optional but recommended):
 
-```bash
-cd "$(chezmoi source-path)"
-git status
-git add -A
-git commit -m "Update zsh config"
-git push
-```
+   ```bash
+   cd "$(chezmoi source-path)"
+   git status
+   git add -A
+   git commit -m "Update zsh config"
+   git push
+   ```
 
 ## Commands Cheat Sheet
 
@@ -175,16 +176,16 @@ If you want playbook runs to apply dotfiles automatically at the end:
 
 1. Set these values in group vars or extra vars:
 
-```yaml
-chezmoi_apply_enabled: true
-chezmoi_source_repo: "https://github.com/<you>/<dotfiles-repo>.git"
-```
+   ```yaml
+   chezmoi_apply_enabled: true
+   chezmoi_source_repo: "https://github.com/<you>/<dotfiles-repo>.git"
+   ```
 
 2. Run the playbook:
 
-```bash
-ansible-playbook -K playbook.yaml
-```
+   ```bash
+   ansible-playbook -K playbook.yaml
+   ```
 
 Alternatively, leave `chezmoi_source_repo` empty and set `chezmoi_source_dir` to an existing checkout on the target. Use `--check --diff` first. Ansible reports pending paths, initializes a missing repository on apply, checks the exact origin URL of an existing default checkout, and stops on conflicts. Update an existing checkout separately so the revision stays under your control.
 
@@ -195,6 +196,7 @@ Alternatively, leave `chezmoi_source_repo` empty and set `chezmoi_source_dir` to
 If you edit a managed target file directly in your home directory, a later `chezmoi apply` can overwrite that change to match source state.
 
 Verified behavior from chezmoi docs:
+
 - `chezmoi apply` ensures target state and prompts when a target was modified since chezmoi last wrote it.
 - `chezmoi re-add` syncs modified target files back to source, but does not overwrite templates.
 - `chezmoi merge` performs a three-way merge (destination, source, target) and is the safer path when templates are involved.
@@ -224,11 +226,13 @@ chezmoi apply ~/.zshrc
 ```
 
 Extra guardrails you can use:
+
 - `chezmoi apply --interactive` for prompt-driven changes.
 - Commit source state before major applies.
 - Prefer `chezmoi edit <target>` over editing home files directly.
 
 Reference docs:
+
 - [Apply command](https://www.chezmoi.io/reference/commands/apply/)
 - [Re-add command](https://www.chezmoi.io/reference/commands/re-add/)
 - [Merge command](https://www.chezmoi.io/reference/commands/merge/)
