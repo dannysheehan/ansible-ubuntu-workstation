@@ -32,3 +32,10 @@ Assume all tracked files, commit metadata, CI output and issue comments are publ
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for testing and the
 [release checklist](docs/releasing.md) for publication.
+
+## Repository checks
+
+Run `make hooks-check` from a trusted checkout before publishing. Review
+formatter changes and preserve partial staging. Use `bash tests/hooks.sh`
+to test installation in an isolated repository. Keep installation in the
+developer checkout opt-in. See [Local hooks](CONTRIBUTING.md#local-hooks).

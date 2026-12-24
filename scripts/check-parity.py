@@ -34,6 +34,7 @@ def manifest(root):
              "apply-ubuntu-", "check-ubuntu-", "status-ubuntu-", "provision-ubuntu-"))
             and t not in {"destroy", "ssh", "status", "provision", "up", "test"}},
         "tool groups": set(groups),
+        "hook runner groups": {name for name, tools in groups.items() if "pre-commit" in tools},
         "Kubernetes clients": clients,
         "Socket aliases": read(root, "roles/" + ("base" if mac else "workstation_tools") + "/files/socket-aliases.zsh"),
     }
@@ -42,7 +43,7 @@ def manifest(root):
                 "cilium_tools_enabled", "cilium_tools_selected", "argo_workflows_enabled", "argo_rollouts_enabled"):
         result[key] = settings[key]
     for name in ("ai-tools.yml", "tasks/chezmoi.yml", "requirements.yaml", "requirements.txt", "renovate.json",
-                 ".github/dependabot.yml", ".github/workflows/ai-installers.yml", "scripts/check-parity.py"):
+                 ".pre-commit-config.yaml", "tests/hooks.sh", ".github/dependabot.yml", ".github/workflows/ai-installers.yml", "scripts/check-parity.py"):
         result[name] = read(root, name)
     for role in ("roles/ai_tools", "roles/developer_identity"):
         for path in (root / role).rglob("*"):
@@ -50,7 +51,7 @@ def manifest(root):
                 result[str(path.relative_to(root))] = path.read_bytes()
     workflow = read(root, ".github/workflows/review.yml")
     for test in ("tests/make-targets.py", "tests/workstation-tools.yml", "tests/cluster-selection.yml",
-                 "roles/ai_tools/tests/smoke.py", "tests/identity.py"):
+                 "roles/ai_tools/tests/smoke.py", "tests/identity.py", "make hooks-check", "bash tests/hooks.sh", "gitleaks git --log-opts"):
         if test not in workflow:
             raise ValueError(f"Missing common CI test in {root.name}: {test}")
     return result

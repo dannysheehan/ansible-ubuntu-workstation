@@ -21,7 +21,7 @@ ai_tools_selected: [opencode, codex, claude, agy, copilot, grok, hermes]
 | --- | --- |
 | `media` | Convert and inspect audio and video with FFmpeg. |
 | `encryption` | Install gocryptfs on Ubuntu. Mounting requires FUSE support. No mounts or credentials are configured. |
-| `dev_checks` | Run Python 3.12+ checks, lint shell scripts with ShellCheck and scan for secrets with Gitleaks. |
+| `dev_checks` | Install Python 3.12+, ShellCheck, Gitleaks and pre-commit. [Enable hooks](../CONTRIBUTING.md#local-hooks) per trusted checkout. |
 | `cli` | Query JSON and YAML with jq and Mike Farah yq. Search with ripgrep and fd, preview with bat, inspect resources with btop and dust. Use tmux for persistent sessions, direnv for project environments, just for tasks, xh for HTTP, tealdeer for `tldr`, ShellCheck and shfmt for scripts. |
 | `git` | Inspect changes with delta and stage hunks in lazygit. Git settings stay in your dotfiles. |
 | `security` | Scan for secrets with Gitleaks, assess images with Trivy, generate SBOMs with Syft and verify signatures with Cosign. Install pre-commit hooks separately in trusted repositories. |

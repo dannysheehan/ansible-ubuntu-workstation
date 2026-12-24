@@ -28,6 +28,13 @@
       failed_when: verify_dpkg.rc != 0 or verify_dpkg.stdout_lines | reject('search', ' installed$') | list | length > 0
       when: verify_packages | length > 0
 
+    - name: Check the optional hook runner without installing Git hooks
+      ansible.builtin.command:
+        argv: [pre-commit, --version]
+      changed_when: false
+      check_mode: false
+      when: workstation_tools_groups | default([]) | intersect(['dev_checks', 'security']) | length > 0
+
     - name: Exercise selected core executables
       ansible.builtin.command:
         argv: ["{{ item }}", --version]

@@ -1,0 +1,52 @@
+---
+minimum_pre_commit_version: "3.6.0"
+repos:
+  - repo: local
+    hooks:
+      # Scan the index once. CI scans the entire PR range independently.
+      - id: gitleaks
+        name: Check staged changes for secrets
+        language: system
+        entry: gitleaks git --pre-commit --staged --redact=100
+        pass_filenames: false
+      - id: shellcheck
+        name: Check POSIX and Bash scripts
+        language: system
+        entry: shellcheck
+        files: '\.sh$'
+      - id: zsh-syntax
+        name: Check Zsh syntax per file
+        language: system
+        entry: 'sh -ec ''for file do zsh -fn -- "$file"; done'' zsh-syntax'
+        files: '\.zsh$'
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
+    hooks:
+      - id: detect-private-key
+      - id: check-merge-conflict
+        args: [--assume-in-merge]
+      - id: check-added-large-files
+      - id: check-case-conflict
+      - id: check-symlinks
+      - id: check-executables-have-shebangs
+      - id: check-shebang-scripts-are-executable
+      - id: check-json
+        # Zed accepts comments in this one JSONC settings file.
+        exclude: ^home/dot_config/zed/settings\.json$
+      - id: check-toml
+      - id: check-yaml
+        args: [--allow-multiple-documents]
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+        args: [--fix=lf]
+  - repo: https://github.com/adrienverge/yamllint
+    rev: cba56bcde1fdd01c1deb3f945e69764c291a6530  # frozen: v1.38.0
+    hooks:
+      - id: yamllint
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: 580f4ecf88124e8226fb96231fe92f115d14b339  # frozen: v0.17.8
+    hooks:
+      - id: ruff-check
+        args: [--isolated, '--select=E4,E7,E9,F']

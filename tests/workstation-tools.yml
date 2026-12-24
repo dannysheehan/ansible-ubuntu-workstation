@@ -24,8 +24,17 @@
         socket_firewall_enabled: false
       ansible.builtin.assert:
         that:
-          - workstation_tools_packages == ['python3', 'shellcheck']
+          - workstation_tools_packages == ['python3', 'shellcheck', 'pre-commit']
           - workstation_tools_binaries == ['gitleaks']
+
+    - name: Preserve the security selection and deduplicate the shared runner
+      vars:
+        workstation_tools_groups: "{{ item }}"
+      ansible.builtin.assert:
+        that: workstation_tools_packages | select('equalto', 'pre-commit') | list | length == 1
+      loop:
+        - [security]
+        - [security, dev_checks]
 
     - name: Select every package without pulling in a runtime
       vars:
