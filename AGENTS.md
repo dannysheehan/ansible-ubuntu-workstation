@@ -17,6 +17,17 @@ Assume all tracked files, commit metadata, CI output and issue comments are publ
 - Run tests with temporary homes and disposable targets. Get explicit approval
   before running against a real machine or changing login or firewall settings.
 
+## Review workstation changes
+
+- Read the README and diff. Identify affected hosts and profiles. For each
+  changed path, check whether Ansible resolves it on the controller or target.
+- Before an approved preview, confirm the effective inventory locally.
+  Check `TARGET` for `make check` and `AI_INVENTORY` for `make ai-check`.
+  Account for overrides in `Makefile.local`, the environment and command line.
+- For provisioning changes, follow [CONTRIBUTING.md](CONTRIBUTING.md) on a
+  clean, disposable target. Check the first install, repeat the preview and
+  report unexpected changes, failed checks and untested platforms.
+
 ## Before pushing
 
 1. Check the destination remote, branch, author email and commit range.
