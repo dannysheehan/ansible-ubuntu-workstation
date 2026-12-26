@@ -23,6 +23,11 @@ leaves existing clients in place.
 | `argo_rollouts_enabled` | kubectl and the `kubectl argo rollouts` plugin for progressive deployments |
 | `argo_workflows_enabled` | `argo` for workflow jobs, separate from `argocd` |
 
+For optional diagnostics, add `kube-linter` and `k8sgpt` to your existing
+`kubernetes_tools_selected` list. KubeLinter checks manifests locally.
+Choose the K8sGPT backend and credentials on the target before use.
+Verify the commands with `kube-linter version` and `k8sgpt version`.
+
 Select only the clients you need. For example, enable Argo CD alone in a
 private host file with the following settings.
 

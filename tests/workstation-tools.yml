@@ -12,6 +12,15 @@
           - workstation_tools_packages == []
           - not workstation_tools_upgrade
 
+    - name: Select the Gitea CLI once independently of Git tools
+      vars:
+        workstation_tools_groups: [gitea, gitea]
+        socket_firewall_enabled: false
+      ansible.builtin.assert:
+        that:
+          - workstation_tools_packages == []
+          - workstation_tools_binaries == ['tea']
+
     - name: Git tools stay isolated
       vars:
         workstation_tools_groups: [git, git]
@@ -24,8 +33,8 @@
         socket_firewall_enabled: false
       ansible.builtin.assert:
         that:
-          - workstation_tools_packages == ['python3', 'shellcheck', 'pre-commit']
-          - workstation_tools_binaries == ['gitleaks']
+          - workstation_tools_packages == ['python3', 'shellcheck', 'pre-commit', 'bats']
+          - workstation_tools_binaries == ['gitleaks', 'actionlint']
 
     - name: Preserve the security selection and deduplicate the shared runner
       vars:
@@ -45,11 +54,16 @@
 
     - name: Select every package without pulling in a runtime
       vars:
-        workstation_tools_groups: [cli, git, security, iac, network, containers, dev_checks, media, encryption]
+        workstation_tools_groups: [
+          github, ai_security, embedded, embedded_desktop, atlassian, cryptomator,
+          cli, git, gitea, security, iac, network, containers, dev_checks, media, encryption]
         socket_firewall_enabled: true
       ansible.builtin.assert:
         that:
           - "['ffmpeg', 'gocryptfs', 'skopeo', 'trivy', 'gping', 'lazygit', 'jq', 'yamllint'] | difference(workstation_tools_packages) | length == 0"
+          - workstation_tools_python == ['esptool', 'mpremote', 'skillspector']
+          - "['hyperfine', 'yt-dlp', 'lego'] | difference(workstation_tools_packages) | length == 0"
+          - "['act', 'actionlint', 'osv-scanner', 'watchexec'] | difference(workstation_tools_binaries) | length == 0"
           - "['docker', 'docker.io', 'docker-ce', 'colima', 'podman'] | intersect(workstation_tools_packages) | length == 0"
           - workstation_tools_binaries | sort == workstation_tools_assets.keys() | list | sort
         quiet: true

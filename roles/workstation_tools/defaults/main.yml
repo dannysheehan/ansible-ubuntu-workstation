@@ -8,3 +8,6 @@ workstation_tools_verify_desktop: false
 workstation_tools_binaries: >-
   {{ (workstation_tools_groups | map('extract', workstation_tools_releases) | flatten | unique)
      + (['sfw'] if socket_firewall_enabled | bool else []) }}
+workstation_tools_python: >-
+  {{ workstation_tools_groups | intersect(workstation_tools_python_catalog.keys() | list)
+     | map('extract', workstation_tools_python_catalog) | flatten | unique | sort }}

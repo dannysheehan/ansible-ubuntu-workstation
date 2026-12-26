@@ -1,0 +1,108 @@
+---
+- name: Check Cryptomator platform support
+  ansible.builtin.assert:
+    that: ansible_facts.architecture | replace('aarch64', 'arm64') in workstation_tools_cryptomator_archives
+
+- name: Install a complete Cryptomator CLI runtime
+  vars:
+    cryptomator_archive: "{{ workstation_tools_cryptomator_archives[ansible_facts.architecture | replace('aarch64', 'arm64')] }}"
+    cryptomator_version: "{{ workstation_tools_cryptomator_version }}"
+    cryptomator_releases: https://github.com/cryptomator/cli/releases/download
+    cryptomator_root: "{{ ansible_facts.user_dir }}/.local/share/cryptomator-cli"
+    cryptomator_bundle: "{{ cryptomator_root }}/{{ cryptomator_archive.sha256 }}"
+    cryptomator_binary: "{{ cryptomator_bundle }}/cryptomator-cli/bin/cryptomator-cli"
+    cryptomator_link: "{{ ansible_facts.user_dir }}/.local/bin/cryptomator-cli"
+  block:
+    - name: Inspect the current launcher
+      ansible.builtin.stat:
+        path: "{{ cryptomator_link }}"
+        follow: false
+      register: workstation_tools_current
+
+    - name: Preserve independently installed launchers
+      ansible.builtin.assert:
+        that: >-
+          not workstation_tools_current.stat.exists or
+          (workstation_tools_current.stat.islnk and workstation_tools_current.stat.lnk_source.startswith(cryptomator_root + '/'))
+        fail_msg: Review the existing local Cryptomator CLI before enabling management.
+
+    - name: Check the pinned runtime
+      ansible.builtin.stat:
+        path: "{{ cryptomator_binary }}"
+      register: workstation_tools_installed
+
+    - name: Report pending Cryptomator installation
+      ansible.builtin.debug:
+        msg: "Would install Cryptomator CLI {{ cryptomator_version }}"
+      changed_when: true
+      when:
+        - ansible_check_mode
+        - not workstation_tools_installed.stat.exists or workstation_tools_current.stat.lnk_source | default('') != cryptomator_binary
+        - not workstation_tools_current.stat.exists or workstation_tools_current.stat.lnk_source == cryptomator_binary or workstation_tools_upgrade | bool
+
+    - name: Prepare and activate the selected version
+      when:
+        - not ansible_check_mode
+        - not workstation_tools_current.stat.exists or workstation_tools_current.stat.lnk_source == cryptomator_binary or workstation_tools_upgrade | bool
+      block:
+        - name: Prepare user installation directories
+          ansible.builtin.file:
+            path: "{{ cryptomator_root }}"
+            state: directory
+            mode: "0700"
+
+        # Retain the existing permissions on a shared executable directory.
+        - name: Create the user bin directory if missing
+          ansible.builtin.command:
+            argv: [mkdir, -p, "{{ ansible_facts.user_dir }}/.local/bin"]
+            creates: "{{ ansible_facts.user_dir }}/.local/bin"
+
+        - name: Stage the runtime beside its final directory
+          ansible.builtin.tempfile:
+            state: directory
+            path: "{{ cryptomator_root }}"
+          register: workstation_tools_stage
+          when: not workstation_tools_installed.stat.exists
+
+        - name: Verify and unpack the release
+          when: not workstation_tools_installed.stat.exists
+          block:
+            - name: Fetch the pinned CLI archive
+              ansible.builtin.get_url:
+                url: "{{ cryptomator_releases }}/{{ cryptomator_version }}/cryptomator-cli-{{ cryptomator_version }}-{{ cryptomator_archive.platform }}.zip"
+                dest: "{{ workstation_tools_stage.path }}/release.zip"
+                checksum: "sha256:{{ cryptomator_archive.sha256 }}"
+                mode: "0600"
+
+            - name: Extract the bundled runtime
+              ansible.builtin.command:
+                argv:
+                  - /usr/bin/unzip
+                  - -q
+                  - "{{ workstation_tools_stage.path }}/release.zip"
+                  - -d
+                  - "{{ workstation_tools_stage.path }}/bundle"
+              changed_when: true
+
+            - name: Verify the launcher before promotion
+              ansible.builtin.command:
+                argv: ["{{ workstation_tools_stage.path }}/bundle/cryptomator-cli/bin/cryptomator-cli", --version]
+              register: workstation_tools_check
+              changed_when: false
+              failed_when: workstation_tools_check.rc != 0 or cryptomator_version not in workstation_tools_check.stdout
+
+            - name: Promote the verified runtime
+              ansible.builtin.command:
+                argv: [mv, "{{ workstation_tools_stage.path }}/bundle", "{{ cryptomator_bundle }}"]
+                creates: "{{ cryptomator_bundle }}"
+          always:
+            - name: Remove temporary download files
+              ansible.builtin.file:
+                path: "{{ workstation_tools_stage.path }}"
+                state: absent
+
+        - name: Link the managed CLI into the user path
+          ansible.builtin.file:
+            src: "{{ cryptomator_binary }}"
+            dest: "{{ cryptomator_link }}"
+            state: link

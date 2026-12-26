@@ -1,5 +1,12 @@
 ---
 cluster_clients_assets:
+  kube-linter:
+    url: https://github.com/stackrox/kube-linter/releases/download/v0.8.3/kube-linter-linux
+    sha256: 618d299a3e2839c8ca9d86fce0db617be0fba41f0fecbbbfb7fbf1c04299fae1
+  k8sgpt:
+    url: https://github.com/k8sgpt-ai/k8sgpt/releases/download/v0.4.41/k8sgpt_Linux_x86_64.tar.gz
+    sha256: e56b5cbe826dbf1e314075453105426acca2ad4410e64073d665c697c97208ed
+    member: k8sgpt
   kubectl:
     url: https://dl.k8s.io/release/v1.38.0/bin/linux/amd64/kubectl
     sha256: "1926169e7cc6b4db41157ea544fb523ef2bf610602d2685839e5628fea9c6cdd"

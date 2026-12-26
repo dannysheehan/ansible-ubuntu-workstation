@@ -1,28 +1,66 @@
 ---
 workstation_tools_catalog:
-  media: [ffmpeg]
+  media: [ffmpeg, yt-dlp]
   encryption: [gocryptfs]
-  dev_checks: [python3, shellcheck, pre-commit]
-  cli: [jq, ripgrep, fd-find, bat, btop, tmux, direnv, just, du-dust, xh, tealdeer, shellcheck, shfmt]
+  dev_checks: [python3, shellcheck, pre-commit, bats]
+  cli: [jq, ripgrep, fd-find, bat, btop, tmux, direnv, just, du-dust, xh, tealdeer, shellcheck, shfmt, hyperfine]
   git: [git-delta, lazygit]
+  ai_security: []
+  atlassian: []
+  embedded: []
+  embedded_desktop: [libfuse2t64, xz-utils]
+  github: []
+  cryptomator: [fuse3, unzip]
+  gitea: []
   security: [pre-commit, cosign, trivy]
   iac: [packer, terraform, vault, ansible-lint, yamllint]
-  network: [bind9-dnsutils, mtr-tiny, tcpdump, iperf3, socat, netcat-openbsd, whois, openssl, gping]
+  network: [lego, bind9-dnsutils, mtr-tiny, tcpdump, iperf3, socat, netcat-openbsd, whois, openssl, gping]
   containers: [skopeo]
 
 workstation_tools_releases:
   encryption: []
   media: []
-  dev_checks: [gitleaks]
-  cli: [yq, glow]
+  dev_checks: [gitleaks, actionlint]
+  github: [act]
+  embedded_desktop: [arduino-ide]
+  ai_security: []
+  embedded: []
+  cryptomator: []
+  atlassian: [twg]
+  cli: [yq, glow, watchexec]
   git: []
-  security: [gitleaks, syft]
+  gitea: [tea]
+  security: [gitleaks, syft, osv-scanner]
   iac: [tofu, tflint, terraform-docs, terragrunt]
   network: [doggo, grpcurl]
   containers: [lazydocker, dive, crane, hadolint]
 
 # Release URLs and archive hashes must be reviewed together.
 workstation_tools_assets:
+  arduino-ide:
+    url: https://github.com/arduino/arduino-ide/releases/download/2.3.11/arduino-ide_2.3.11_Linux_64bit.AppImage
+    sha256: f243f8f894ebec50cbdf0e4decc4f31dd16f22254250de6243eab80ed83d3a90
+  twg:
+    url: https://teamwork-graph.atlassian.com/cli/twg-linux-x64-v1.6.2
+    sha256: 9a7c0bae2fb1f650c2ef85332fdc9e2e17df4131446961845c31965dd005b08e
+  actionlint:
+    url: https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+    sha256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+    member: actionlint
+  act:
+    url: https://github.com/nektos/act/releases/download/v0.2.99/act_Linux_x86_64.tar.gz
+    sha256: 244abf6b011257ae959be907d618a8243863991020190c9107e151b545e32cdd
+    member: act
+  watchexec:
+    url: https://github.com/watchexec/watchexec/releases/download/v2.9.1/watchexec-2.9.1-x86_64-unknown-linux-gnu.tar.xz
+    sha256: ce659e463db82ac6b21bf848c6c9009980f1d13547e66ad52739384d221b81c2
+    member: watchexec-2.9.1-x86_64-unknown-linux-gnu/watchexec
+  osv-scanner:
+    url: https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_amd64
+    sha256: 57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f
+  tea:
+    url: https://dl.gitea.com/tea/0.16.0/tea-0.16.0-linux-amd64
+    sha256: 9c142c8a0b31485eea2387031c1c404f12b7141075eb4ffbd7ced49441590636
   # Verify the release's Sigstore-signed checksums.txt before changing this pin.
   glow:
     url: https://github.com/charmbracelet/glow/releases/download/v3.1.0/glow_3.1.0_Linux_x86_64.tar.gz
@@ -80,3 +118,13 @@ workstation_tools_assets:
   yq:
     url: https://github.com/mikefarah/yq/releases/download/v4.55.1/yq_linux_amd64
     sha256: 6e92be74575f4a03255b0aff9f7fcba37071a26c955387d4f62ca21ed4e190e9
+
+workstation_tools_python_catalog:
+  ai_security: [skillspector]
+  embedded: [esptool, mpremote]
+
+workstation_tools_cryptomator_version: "0.7.1"
+workstation_tools_cryptomator_archives:
+  x86_64:
+    platform: linux-x64
+    sha256: 770338fea215c48a0e914a5d838054a55f74139867cef9e256e0f3800855480d

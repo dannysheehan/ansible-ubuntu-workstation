@@ -5,6 +5,13 @@
   vars_files:
     - ../group_vars/all.yml
   tasks:
+    - name: Select optional Kubernetes diagnostics independently
+      vars:
+        kubernetes_tools_enabled: true
+        kubernetes_tools_selected: [kube-linter, k8sgpt]
+      ansible.builtin.assert:
+        that: cluster_requested | sort == ['k8sgpt', 'kube-linter']
+
     - name: Keep opt-in tools disabled by default
       ansible.builtin.assert:
         that: cluster_requested | length == 0

@@ -10,14 +10,15 @@ import sys
 import tarfile
 import tempfile
 import zipfile
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 
 def download(asset, dest):
     if not asset["url"].startswith("https://"):
         raise ValueError("HTTPS required")
     digest = hashlib.sha256()
-    with urlopen(asset["url"], timeout=120) as response, dest.open("xb") as out:
+    request = Request(asset["url"], headers={"User-Agent": "workstation-tools/1.0"})
+    with urlopen(request, timeout=120) as response, dest.open("xb") as out:
         if not response.geturl().startswith("https://"):
             raise ValueError("Insecure redirect")
         for block in iter(lambda: response.read(1024 * 1024), b""):
@@ -38,7 +39,7 @@ def unpack(asset, archive, target, name):
                 shutil.copyfileobj(source, out)
     elif "member" in asset:
         member = "age/age-keygen" if name == "age-keygen" else asset["member"]
-        with tarfile.open(archive, "r:gz") as bundle:
+        with tarfile.open(archive, "r:*") as bundle:
             entry = bundle.getmember(member)
             if not entry.isfile():
                 raise ValueError("Expected a regular archive member")
