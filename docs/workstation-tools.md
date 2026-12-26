@@ -8,7 +8,7 @@ Ubuntu 24.04+ provides Python 3.12 or newer through python3. The role checks the
 Preview with `make extras-check` and install with `make extras-install`.
 On the target check `python3 --version`, `shellcheck --version` and `gitleaks version`.
 
-All groups default to off. Select just `[git]` for example, or use this full profile.
+All groups default to off. Select just `[git]` for example, or combine groups as shown below.
 
 ```yaml
 workstation_tools_groups: [cli, git, security, iac, network, containers, dev_checks]
@@ -19,15 +19,45 @@ ai_tools_selected: [opencode, codex, claude, agy, copilot, grok, hermes]
 
 | Group | What it adds |
 | --- | --- |
-| `media` | Convert and inspect audio and video with FFmpeg. |
+| `media` | Convert and inspect audio and video with FFmpeg and download media with yt-dlp. |
 | `encryption` | Install gocryptfs on Ubuntu. Mounting requires FUSE support. No mounts or credentials are configured. |
-| `dev_checks` | Install Python 3.12+, ShellCheck, Gitleaks and pre-commit. [Enable hooks](../CONTRIBUTING.md#local-hooks) per trusted checkout. |
-| `cli` | Query JSON and YAML with jq and Mike Farah yq. Search with ripgrep and fd, preview with bat, read Markdown with Glow, inspect resources with btop and dust. Use tmux for persistent sessions, direnv for project environments, just for tasks, xh for HTTP, tealdeer for `tldr`, ShellCheck and shfmt for scripts. |
+| `dev_checks` | Install Python 3.12+, ShellCheck, Gitleaks, pre-commit, Bats and actionlint. [Enable hooks](../CONTRIBUTING.md#local-hooks) per trusted checkout. |
+| `cli` | Query JSON and YAML with jq and Mike Farah yq. Search with ripgrep and fd, preview with bat, read Markdown with Glow, inspect resources with btop and dust. Use tmux for persistent sessions, direnv for project environments, just for tasks, xh for HTTP, tealdeer for `tldr`, ShellCheck and shfmt for scripts. Benchmark commands with hyperfine and rerun them with watchexec. |
+| `github` | Run selected GitHub Actions locally with act using an existing Docker-compatible engine. |
+| `atlassian` | Install the Teamwork Graph CLI (`twg`). Sign in separately on the workstation when needed. |
+| `ai_security` | Install NVIDIA SkillSpector with uv to review skill directories. |
+| `embedded_desktop` | Install Arduino IDE and Etcher on a graphical workstation. |
+| `embedded` | Install esptool and mpremote with uv for ESP and MicroPython boards. |
+| `cryptomator` | Install the pinned Cryptomator CLI runtime and launcher for this user. |
+| `gitea` | Install `tea` for existing Gitea workflows using the checksum-pinned [Linux amd64 release](https://dl.gitea.com/tea/0.16.0/). [Gitea retired tea](https://blog.gitea.com/release-of-gitea-cli-1.0.0/) in favour of `gt`. |
 | `git` | Inspect changes with delta and stage hunks in lazygit. Git settings stay in your dotfiles. |
-| `security` | Scan for secrets with Gitleaks, assess images with Trivy, generate SBOMs with Syft and verify signatures with Cosign. Install pre-commit hooks separately in trusted repositories. |
+| `security` | Scan for secrets with Gitleaks, assess images with Trivy, generate SBOMs with Syft and verify signatures with Cosign. Check project dependencies with OSV-Scanner. Install pre-commit hooks separately in trusted repositories. |
 | `iac` | Plan with Terraform or OpenTofu, orchestrate with Terragrunt, check modules with TFLint, generate documentation with terraform-docs, build images with Packer and use Vault. Check playbooks with ansible-lint and yamllint. |
-| `network` | Diagnose DNS with dig and doggo, paths with mtr and gping, throughput with iperf3 and traffic with tcpdump. Includes socat, netcat, whois, OpenSSL and grpcurl. |
+| `network` | Diagnose DNS with dig and doggo, paths with mtr and gping, throughput with iperf3 and traffic with tcpdump. Includes socat, netcat, whois, OpenSSL and grpcurl. Manage ACME certificates with lego. |
 | `containers` | Inspect running workloads with lazydocker, layers with Dive and registry images with Skopeo and Crane. Check Dockerfiles with Hadolint. No runtime is installed by this group. |
+
+For example, to test vaults and develop shell scripts, merge the following
+groups into the workstation's existing selection.
+
+```yaml
+workstation_tools_groups: [dev_checks, cryptomator]
+```
+
+Check `cryptomator-cli --version` and `cryptomator-cli list-mounters` after
+installation. Ubuntu uses FUSE 3 on x86-64. Select `encryption` as well to keep
+gocryptfs available during migration. The personal dotfiles switch
+`manageVault` installs the separate `vault.sh` helper. Vault creation and
+mounting are explicit user actions.
+
+Run the base workstation setup before selecting the uv groups. The extras
+installer preserves existing Python commands. Use `uv tool upgrade` with
+the package name to update a uv-managed command. Keep logins, vault paths
+and credentials on the target.
+
+For a self-hosted Gitea instance, add `gitea` to your existing
+`workstation_tools_groups`, for example `[git, gitea]`. After installation,
+check `tea --version` and use `tea login add` interactively on the target.
+Keep the server address and credentials in the local client configuration.
 
 ```sh
 make extras-check

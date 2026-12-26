@@ -5,7 +5,10 @@
       - kubernetes_tools_selected is sequence and kubernetes_tools_selected is not string
       - gitops_tools_selected is sequence and gitops_tools_selected is not string
       - cilium_tools_selected is sequence and cilium_tools_selected is not string
-      - kubernetes_tools_selected | difference(['kubectl', 'helm', 'helm-diff', 'k9s', 'kubectx', 'kubens', 'kustomize', 'stern', 'kubeconform']) | length == 0
+      - >-
+        kubernetes_tools_selected | difference([
+          'kubectl', 'helm', 'helm-diff', 'k9s', 'kubectx', 'kubens', 'kustomize', 'stern', 'kubeconform', 'kube-linter', 'k8sgpt'
+        ]) | length == 0
       - gitops_tools_selected | difference(['flux', 'argocd', 'sops', 'age']) | length == 0
       - cilium_tools_selected | difference(['cilium', 'hubble']) | length == 0
 
