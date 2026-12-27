@@ -63,7 +63,7 @@ workstation_tools_groups: [
   # ai_security,       # Review agent skills locally with SkillSpector via uv
   # embedded,          # Flash ESP boards and manage MicroPython with uv tools
   # embedded_desktop,  # Arduino IDE and Etcher on a graphical desktop only. Skip on WSL
-  # cryptomator,       # Cryptomator CLI for FUSE 3 mounts on x86-64. No vault creation or migration
+  # cryptomator,       # Cryptomator CLI on x86-64, plus the AppImage on native Ubuntu desktops
   # encryption,        # Keep gocryptfs during migration. Mounts need FUSE support
 ]
 # Use make extras-upgrade for a deliberate refresh of managed releases.

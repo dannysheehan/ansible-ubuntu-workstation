@@ -24,8 +24,28 @@
     - name: Git tools stay isolated
       vars:
         workstation_tools_groups: [git, git]
+        socket_firewall_enabled: false
       ansible.builtin.assert:
-        that: workstation_tools_packages == ['git-delta', 'lazygit']
+        that:
+          - workstation_tools_packages == ['git-delta']
+          - workstation_tools_binaries == ['lazygit']
+
+    - name: Check desktop selection including WSL with a display
+      vars:
+        workstation_tools_groups: "{{ item.groups }}"
+        socket_firewall_enabled: false
+        workstation_install_gui_apps: "{{ item.gui }}"
+        workstation_wsl: "{{ item.wsl }}"
+        ansible_facts:
+          kernel: "{{ item.kernel }}"
+      ansible.builtin.assert:
+        that: workstation_tools_binaries == item.expected
+      loop:
+        - {groups: [cryptomator], gui: true, wsl: false, kernel: generic, expected: [cryptomator]}
+        - {groups: [cryptomator], gui: false, wsl: false, kernel: generic, expected: []}
+        - {groups: [cryptomator], gui: true, wsl: true, kernel: generic, expected: []}
+        - {groups: [cryptomator], gui: true, wsl: false, kernel: microsoft-standard-WSL2, expected: []}
+        - {groups: [], gui: true, wsl: false, kernel: generic, expected: []}
 
     - name: Select only development check dependencies
       vars:
@@ -58,13 +78,18 @@
           github, ai_security, embedded, embedded_desktop, atlassian, cryptomator,
           cli, git, gitea, security, iac, network, containers, dev_checks, media, encryption]
         socket_firewall_enabled: true
+        workstation_install_gui_apps: true
+        workstation_wsl: false
+        ansible_facts: {kernel: generic}
       ansible.builtin.assert:
         that:
-          - "['ffmpeg', 'gocryptfs', 'skopeo', 'trivy', 'gping', 'lazygit', 'jq', 'yamllint'] | difference(workstation_tools_packages) | length == 0"
+          - "['ffmpeg', 'gocryptfs', 'skopeo', 'trivy', 'gping', 'git-delta', 'jq', 'yamllint'] | difference(workstation_tools_packages) | length == 0"
           - workstation_tools_python == ['esptool', 'mpremote', 'skillspector']
           - "['hyperfine', 'yt-dlp', 'lego'] | difference(workstation_tools_packages) | length == 0"
           - "['act', 'actionlint', 'osv-scanner', 'watchexec'] | difference(workstation_tools_binaries) | length == 0"
           - "['docker', 'docker.io', 'docker-ce', 'colima', 'podman'] | intersect(workstation_tools_packages) | length == 0"
+          - "['cosign', 'du-dust', 'xh', 'lazygit'] | intersect(workstation_tools_packages) | length == 0"
+          - "['cosign', 'dust', 'xh', 'lazygit', 'cryptomator'] | difference(workstation_tools_binaries) | length == 0"
           - workstation_tools_binaries | sort == workstation_tools_assets.keys() | list | sort
         quiet: true
 

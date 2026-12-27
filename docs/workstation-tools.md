@@ -107,7 +107,7 @@ ai_tools_selected: [opencode, codex, claude, agy, copilot, grok, hermes]
 | `ai_security` | Install NVIDIA SkillSpector with uv to review skill directories. |
 | `embedded_desktop` | Install Arduino IDE and Etcher on a graphical workstation. |
 | `embedded` | Install esptool and mpremote with uv for ESP and MicroPython boards. |
-| `cryptomator` | Install the pinned Cryptomator CLI runtime and launcher for this user. |
+| `cryptomator` | Install the pinned CLI and, on native Ubuntu desktops, the Cryptomator AppImage and menu entry. |
 | `gitea` | Install `tea` for existing Gitea workflows using the checksum-pinned [Linux amd64 release](https://dl.gitea.com/tea/0.16.0/). [Gitea retired tea](https://blog.gitea.com/release-of-gitea-cli-1.0.0/) in favour of `gt`. |
 | `git` | Inspect changes with delta and stage hunks in lazygit. Git settings stay in your dotfiles. |
 | `security` | Scan for secrets with Gitleaks, assess images with Trivy, generate SBOMs with Syft and verify signatures with Cosign. Check project dependencies with OSV-Scanner. Install pre-commit hooks separately in trusted repositories. |
@@ -127,6 +127,11 @@ installation. Ubuntu uses FUSE 3 on x86-64. Select `encryption` as well to keep
 gocryptfs available during migration. The personal dotfiles switch
 `manageVault` installs the separate `vault.sh` helper. Vault creation and
 mounting are explicit user actions.
+
+With `workstation_install_gui_apps` enabled on native Ubuntu, launch Cryptomator
+from the applications menu or run `cryptomator`. Lock a vault before switching
+between the CLI and the desktop app. WSL and headless installations select
+only the CLI. Turning off desktop installation leaves existing files in place.
 
 Run the base workstation setup before selecting the uv groups. The extras
 installer preserves existing Python commands. Use `uv tool upgrade` with
@@ -164,6 +169,9 @@ The full play and extras commands configure HashiCorp and Trivy sources when sel
 profile targets x86-64 Ubuntu 26.04. Check package availability on older releases.
 APT changes require sudo. Use `make extras-install ARGS="--skip-tags system-packages"`
 for only the pinned user binaries and Socket aliases. Add `~/.local/bin` to PATH.
+The `cli` group installs dust and xh from pinned Linux releases. The `git`
+and `security` groups do the same for lazygit and cosign respectively.
+These four commands do not require distribution packages on Ubuntu 24.04.
 Ubuntu provides `fdfind` and `batcat`. Existing external executables are preserved.
 Check `yq --version` if another yq is on PATH. To refresh user binaries, review
 the URL, archive member and SHA-256 together in `roles/workstation_tools/vars/main.yml`
