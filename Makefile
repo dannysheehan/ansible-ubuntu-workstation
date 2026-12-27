@@ -63,10 +63,10 @@ help: ## Show available commands
 setup: ## Prepare controller tooling without starting Vagrant
 	uv venv --allow-existing .venv
 	uv pip install --python .venv/bin/python -r requirements.txt
-	.venv/bin/ansible-galaxy collection install -r requirements.yaml
+	$(MAKE) install-requirements
 
 install-requirements: ## Install Ansible Galaxy requirements
-	$(ANSIBLE_BIN)/ansible-galaxy collection install -r requirements.yaml
+	$(ANSIBLE_BIN)/python scripts/install-collections.py $(ANSIBLE_BIN)/ansible-galaxy
 
 syntax: ## Run playbook syntax check
 	$(ANSIBLE_BIN)/ansible-playbook -i "$(TARGET)" --syntax-check $(PLAYBOOK) $(ARGS)

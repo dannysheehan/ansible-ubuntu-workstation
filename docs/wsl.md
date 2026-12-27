@@ -132,6 +132,12 @@ make doctor
 ```
 
 Edit `inventory/private/host_vars/localhost.yml` before running the plan.
+Use the [annotated template](../inventory/examples/all-options.yml) as a
+reference and [merge selected groups](workstation-tools.md#configure-a-workstation)
+into that same file. Keep `workstation_environment_override: wsl` and skip
+`embedded_desktop`. The private inventory above reads its own host variables,
+so editing `inventory/host_vars/localhost.yml` has no effect on this setup.
+
 For a base install leave the optional tools off. To add Socket and AI clients
 later, follow [Socket and AI clients](#socket-and-ai-clients). If you enable
 them now, the full workstation apply will also install them.

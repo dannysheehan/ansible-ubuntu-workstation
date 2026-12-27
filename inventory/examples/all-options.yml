@@ -1,0 +1,148 @@
+---
+# Ubuntu desktop, headless and WSL | Host configuration reference
+#
+# After setup, run these from the repository root on the workstation.
+#   mkdir -p inventory/host_vars
+#   cp -n inventory/examples/all-options.yml inventory/host_vars/localhost.yml
+#   chmod 600 inventory/host_vars/localhost.yml
+#   make inventory TARGET=inventory/hosts
+#   make plan TARGET=inventory/hosts
+#
+# Edit localhost.yml between copying and planning. If it exists, merge only
+# the settings you want. For SSH use inventory/private/host_vars/HOST.yml
+# on the controller and select the matching private inventory with TARGET.
+# Keep credentials out of this file. Use a single entry for each YAML key.
+#
+# This template starts with empty extras and AI lists. With this file,
+# standalone AI commands default to no agents. The base play installs software.
+# Inside [ ... ] remove the leading "# " from individual choices. Keep the
+# commas and leave the explanations after each choice as comments.
+# Lists replace inherited selections. Removing a choice doesn't uninstall it.
+
+# 1. Kubernetes and GitOps clients | docs/cluster-tools.md
+# Select each family independently. These install local clients only.
+# Preview with make cluster-check and install with make cluster-install ARGS=-K.
+kubernetes_tools_enabled: false
+kubernetes_tools_selected: [
+  kubectl,       # Kubernetes CLI
+  helm,          # Chart management
+  helm-diff,     # Preview chart changes
+  k9s,           # Interactive terminal dashboard
+  kubectx,       # Switch contexts
+  kubens,        # Switch namespaces
+  kustomize,     # Render overlays
+  stern,         # Follow logs across pods
+  kubeconform,   # Validate manifest schemas
+  # kube-linter,  # Check manifests against best practices
+  # k8sgpt,       # Configure a diagnostic provider separately before use
+]
+gitops_tools_enabled: false
+gitops_tools_selected: [flux, argocd, sops, age]  # Sync clients and encrypted configuration
+cilium_tools_enabled: false
+cilium_tools_selected: [cilium, hubble]  # Network diagnostics and traffic visibility
+argo_rollouts_enabled: false  # Adds kubectl and the Rollouts plugin
+argo_workflows_enabled: false  # Installs the separate argo command
+cluster_tools_upgrade: false  # Prefer make cluster-upgrade for a one-time update
+
+# 2. Developer tools | docs/workstation-tools.md
+# For example, enable git, gitea and dev_checks for lazygit, tea and linting.
+# Run the base setup before selecting tools that use uv.
+# Preview with make extras-check and install with make extras-install ARGS=-K.
+workstation_tools_groups: [
+  # cli,               # jq, yq, ripgrep, fd, bat, Glow, tmux, just, shfmt and more
+  # git,               # Review changes with delta and stage hunks with lazygit
+  # github,            # Run workflows with act using an existing Docker engine
+  # gitea,             # Install tea, then run tea login add on the workstation
+  # dev_checks,        # ShellCheck, Gitleaks, pre-commit, Bats and actionlint
+  # security,          # Trivy, Syft, Cosign, Gitleaks and OSV-Scanner
+  # iac,               # Terraform, OpenTofu, Vault, Packer and infrastructure linting
+  # network,           # dig, mtr, iperf3, tcpdump, grpcurl and lego
+  # containers,        # Inspect images and workloads without installing an engine
+  # media,             # Convert and download media with FFmpeg and yt-dlp
+  # atlassian,         # Teamwork Graph CLI (twg). Sign in separately
+  # ai_security,       # Review agent skills locally with SkillSpector via uv
+  # embedded,          # Flash ESP boards and manage MicroPython with uv tools
+  # embedded_desktop,  # Arduino IDE and Etcher on a graphical desktop only. Skip on WSL
+  # cryptomator,       # Cryptomator CLI for FUSE 3 mounts on x86-64. No vault creation or migration
+  # encryption,        # Keep gocryptfs during migration. Mounts need FUSE support
+]
+# Use make extras-upgrade for a deliberate refresh of managed releases.
+workstation_tools_upgrade: false
+# With containers, verify Docker, Compose and Buildx in the current context.
+# Enable Docker Desktop integration for the WSL distribution first.
+workstation_tools_verify_desktop: false
+# Socket Firewall checks package downloads. This is separate from the OS firewall.
+socket_firewall_enabled: false
+
+# 3. AI assistants and local utilities | roles/ai_tools/README.md
+# Set ai_tools_enabled for the full play. Standalone make ai-check and
+# make ai-install use ai_tools_selected directly, even with this switch off.
+ai_tools_enabled: false
+ai_tools_selected: [
+  # opencode,  # OpenCode V2. Review any V1 migration first
+  # codex,     # OpenAI Codex
+  # claude,    # Claude Code
+  # agy,       # Antigravity
+  # copilot,   # GitHub Copilot CLI
+  # grok,      # Grok Build
+  # hermes,    # Hermes Agent
+  # pi,        # Pi coding agent
+]
+# Utilities work independently of assistants. Review local data access first.
+ai_utilities_enabled: false
+ai_utilities_selected: [
+  # ccusage,  # Report local token usage
+  # ah,       # Search local agent session history
+]
+# Use make ai-status, ai-outdated, ai-upgrade and ai-verify for maintenance.
+# Keep exceptional approvals temporary, especially during a Hermes upgrade.
+ai_tools_allow_opencode_migration: false
+ai_tools_allow_hermes_update: false
+# ai_tools_update_policy: {agy: hold}  # Exclude agy from explicit upgrades
+
+# 4. Dotfiles and developer identity
+# Leave off to review chezmoi diff and apply manually. For automatic apply,
+# enable this and uncomment exactly one source. Paths refer to the target.
+chezmoi_apply_enabled: false
+# chezmoi_source_repo: "https://example.com/team/dotfiles.git"
+# chezmoi_source_dir: "{{ base_user_home }}/PROJECTS/dotfiles"
+# chezmoi_executable: "{{ base_user_home }}/.local/bin/chezmoi"
+# Choose the chezmoi profile, AI skills, instructions and vault.sh in the
+# target's chezmoi configuration. Ansible installs the selected applications.
+# Use make identity-check separately. Generate keys interactively on target.
+developer_identity_check_github: false  # Opt in to testing GitHub connectivity
+# developer_identity_checkout: "{{ base_user_home }}/PROJECTS/example"
+
+# 5. Ubuntu environment | docs/wsl.md and group_vars/all.yml
+# Omit the override for detection. Choose gui, headless or wsl explicitly
+# when running over SSH or when the displayed environment is misleading.
+# workstation_environment_override: wsl
+# workstation_install_gui_apps: false  # Default on for gui only
+# workstation_install_snaps: false  # Default off on WSL, on elsewhere
+# For WSL keep desktop apps, embedded_desktop and Snaps off. Check /dev/fuse
+# before mounting encrypted storage. Full extras target Ubuntu 26.04 x86-64.
+github_cli_prefer_vendor: true  # Prefer GitHub's gh package over older builds
+github_wsl_keyring_enabled: false  # Requires a user bus and no other Secret Service
+onepassword_enabled: true  # Include 1Password CLI with CLI packages
+# cli_tools_packages: [gh]  # Preserve GitHub CLI when changing the list
+base_releases_upgrade: false  # Refresh pinned base releases only when requested
+# base_uv_tools_to_install: [{name: ruff}]  # Additional isolated Python tools
+# base_user_shell: /bin/zsh  # Review login shell changes before applying
+# base_user_groups: []  # Additional group memberships for the workstation user
+# Review base_bootstrap_packages, base_cli_packages, base_deb_to_install and
+# base_github_releases in group_vars/all.yml before overriding package lists.
+
+# 6. Editor, graphical desktop and virtual machines
+neovim_enabled: true
+# neovim_install_method: release  # snap with Snaps enabled, release otherwise
+neovim_release_version: latest  # Applies to upstream release downloads
+neovim_set_default_editor: true
+neovim_manage_alternatives: true  # Manage system editor alternatives
+gui_apps_zed_enabled: true  # Install Zed when graphical apps are selected
+# gui_apps_apt_packages: [brave-browser, code]  # Replace desktop APT selection
+# gui_apps_snap_packages: [{name: slack}]  # Replace desktop Snap selection
+# cli_snap_packages includes Neovim by default. Preserve it for the snap method.
+vagrant_workstation_enabled: false  # Review virtualization support before enabling
+# See roles/vagrant/defaults/main.yml for packages, user groups and plugins.
+# SSH hardening has its own playbook. Review access and recovery first.
+ssh_hardening_enabled: false

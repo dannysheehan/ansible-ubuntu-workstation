@@ -67,3 +67,34 @@
           - "['docker', 'docker.io', 'docker-ce', 'colima', 'podman'] | intersect(workstation_tools_packages) | length == 0"
           - workstation_tools_binaries | sort == workstation_tools_assets.keys() | list | sort
         quiet: true
+
+    - name: Check the copied template and every optional list choice without installing anything
+      vars:
+        template_text: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../inventory/examples/all-options.yml') }}"
+        initial: "{{ template_text | from_yaml }}"
+        # Uncomment only the indented choices inside the selection lists.
+        choices: "{{ template_text | regex_replace('(?m)^  # (?=[a-z])', '  ') | from_yaml }}"
+        assistants: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../roles/ai_tools/vars/main.yml') | from_yaml }}"
+      ansible.builtin.assert:
+        that:
+          - initial.workstation_tools_groups == []
+          - initial.ai_tools_selected == []
+          - initial.ai_utilities_selected == []
+          - not initial.chezmoi_apply_enabled
+          - choices.workstation_tools_groups | sort == workstation_tools_catalog.keys() | sort
+          - choices.ai_tools_selected | sort == (assistants.ai_tools_catalog.keys() | list + ['pi']) | sort
+          - choices.ai_utilities_selected | sort == ['ah', 'ccusage']
+          - >-
+            choices.kubernetes_tools_selected | sort ==
+            ['helm', 'helm-diff', 'k8sgpt', 'k9s', 'kube-linter', 'kubeconform', 'kubectl', 'kubectx', 'kubens', 'kustomize', 'stern']
+
+    - name: Verify the worked example against the choices in the template
+      vars:
+        guide: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../docs/workstation-tools.md') }}"
+        snippet: "{{ guide.split('### Select tools and verify the plan')[1].split('```yaml')[1].split('```')[0] | from_yaml }}"
+        source_text: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../inventory/examples/all-options.yml') }}"
+        selected: "{{ source_text | regex_replace('(?m)^  # (?=(git|gitea|dev_checks),)', '  ') | from_yaml }}"
+      ansible.builtin.assert:
+        that:
+          - snippet.workstation_tools_groups == ['git', 'gitea', 'dev_checks']
+          - selected.workstation_tools_groups == snippet.workstation_tools_groups
