@@ -55,3 +55,13 @@ For a repeatability check, run the same apply twice on a disposable VM.
 Compare the task names reporting changes and separate explicit upgrades
 from the baseline. Reverting a Git commit alone leaves installed packages
 and local system settings in place. Restore a VM snapshot for a clean retry.
+
+## Ansible Galaxy is unavailable
+
+Run `make install-requirements` after preparing the controller. If Galaxy
+fails, the installer checks that the entire collection list still matches
+the reviewed pin. It downloads the corresponding community.general release
+commit from GitHub, verifies SHA-256 and installs the local source offline.
+A checksum mismatch stops installation. When changing the collection pin,
+review the release commit and archive checksum in
+[`scripts/install-collections.py`](../scripts/install-collections.py) together.

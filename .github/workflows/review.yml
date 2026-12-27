@@ -62,7 +62,7 @@ jobs:
           bash tests/hooks.sh
       - name: Validate playbooks and test isolated homes
         run: |
-          ansible-galaxy collection install -r requirements.yaml
+          make install-requirements
           .venv/bin/ansible-lint --offline playbook.yaml verify.yaml workstation-tools.yml
           python3 tests/make-targets.py
           make syntax TARGET=inventory/examples/remote.ini

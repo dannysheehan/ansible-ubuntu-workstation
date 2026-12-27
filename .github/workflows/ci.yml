@@ -48,7 +48,7 @@ jobs:
 
       - name: Install Ansible collections
         if: hashFiles('requirements.yaml') != ''
-        run: ansible-galaxy collection install -r requirements.yaml
+        run: make install-requirements
 
       - name: Check identity bootstrap and target plan
         run: |
@@ -58,7 +58,7 @@ jobs:
           ansible-playbook -i inventory/examples/wsl.ini --syntax-check workstation-plan.yml
 
       - name: Run ansible-lint
-        run: ansible-lint playbook.yaml
+        run: ansible-lint --offline playbook.yaml
 
       - name: Validate inventory
         run: ansible-inventory -i inventory/hosts --graph
