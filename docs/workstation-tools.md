@@ -1,5 +1,84 @@
 # Optional workstation tools
 
+## Configure a workstation
+
+After setup, open [all-options.yml](../inventory/examples/all-options.yml)
+to see the package groups, AI agents, cluster clients and platform settings.
+The template starts with empty extras and AI lists. A full play still
+installs the base workstation. Use the same inventory for every command.
+
+| Where you run Ansible | TARGET | File to edit |
+| --- | --- | --- |
+| On Ubuntu with the default inventory | `inventory/hosts` | `inventory/host_vars/localhost.yml` |
+| Inside WSL after the [WSL walkthrough](wsl.md) | `inventory/private/local.ini` | `inventory/private/host_vars/localhost.yml` |
+| On an SSH controller | Your private inventory file | `inventory/private/host_vars/HOST.yml` |
+
+For SSH, replace `HOST` with the inventory alias. Keep the file on the
+controller. For WSL, preserve the environment override and skip desktop groups.
+
+### Start a local profile
+
+Run these commands from the repo root for the default local inventory.
+If you already have a profile or followed the WSL walkthrough, skip the copy and
+edit the file from the table. Keep existing settings when merging changes.
+
+```sh
+mkdir -p inventory/host_vars
+cp -n inventory/examples/all-options.yml inventory/host_vars/localhost.yml
+chmod 600 inventory/host_vars/localhost.yml
+git check-ignore inventory/host_vars/localhost.yml
+nano inventory/host_vars/localhost.yml
+```
+
+### Select tools and verify the plan
+
+For example, to install delta, lazygit, tea and development checks,
+uncomment the `git`, `gitea` and `dev_checks` lines inside
+`workstation_tools_groups`. Keep the commas. The short form is equivalent.
+
+```yaml
+workstation_tools_groups: [git, gitea, dev_checks]
+```
+
+Keep one copy of the key. Add to existing lists because a host list replaces
+inherited choices. Save your changes. Set `target` once in the same shell,
+using the inventory from the table.
+
+```sh
+# Default local Ubuntu inventory
+target=inventory/hosts
+```
+
+If you followed the WSL walkthrough, use its private inventory instead.
+
+```sh
+target=inventory/private/local.ini
+```
+
+Check which host and packages Ansible selected.
+
+```sh
+make inventory TARGET="$target"
+make plan TARGET="$target"
+make extras-check TARGET="$target" ARGS=-K
+```
+
+Expect only the intended host. Look for all three groups under `extras` in
+the plan. If the list is empty, check the inventory directory and host alias
+before proceeding. After reviewing the preview, install and check again.
+
+```sh
+make extras-install TARGET="$target" ARGS=-K
+make extras-check TARGET="$target" ARGS=-K
+```
+
+On the workstation run `tea --version` and `actionlint -version`.
+For other sections use `make cluster-check` or `make ai-check` with the
+same target. Standalone AI commands use `ai_tools_selected` even when
+`ai_tools_enabled` is false in the full play. Review the list first.
+
+## Group reference
+
 Choose groups in `inventory/host_vars/localhost.yml` for the default inventory
 or `inventory/private/host_vars/HOST.yml` for a private inventory.
 For a minimal development check setup select `workstation_tools_groups: [dev_checks]`.

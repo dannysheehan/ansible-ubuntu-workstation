@@ -13,6 +13,7 @@ Contributors can [enable local Git checks](CONTRIBUTING.md#local-hooks) in a tru
 
 | Situation | Guide |
 | --- | --- |
+| Choose software and feature switches | [Annotated host configuration](inventory/examples/all-options.yml) |
 | Ubuntu on this computer | Quick start below |
 | APT conflicts, preview differences or desktop issues | [Troubleshooting](docs/troubleshooting.md) |
 | Remote Linux desktop or server | [SSH bootstrap](docs/bootstrap.md) and [environment selection](docs/reference.md#provisioning-desktops-over-ssh) |
@@ -75,6 +76,13 @@ until the playbook installs python3-debian and refreshes the APT indexes.
 If you already cloned the project, skip the clone and run setup from
 the existing directory. Make uses the project virtual environment directly.
 No global Ansible installation or GitHub login is needed.
+
+### Choose optional tools
+
+Follow the [worked example](docs/workstation-tools.md#configure-a-workstation)
+to select tools from [all-options.yml](inventory/examples/all-options.yml).
+Ansible reads the host file beside your selected inventory. Editing the
+example alone leaves your workstation unchanged.
 
 ### Preview and apply
 
