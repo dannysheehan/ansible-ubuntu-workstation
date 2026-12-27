@@ -5,8 +5,15 @@ workstation_tools_upgrade: false
 workstation_tools_packages: >-
   {{ workstation_tools_groups | map('extract', workstation_tools_catalog) | flatten | unique }}
 workstation_tools_verify_desktop: false
+# WSLg may provide a display. Keep the Linux desktop app off WSL even with a GUI override.
+workstation_tools_cryptomator_desktop: >-
+  {{ 'cryptomator' in workstation_tools_groups
+     and workstation_install_gui_apps | default(false) | bool
+     and not (workstation_wsl | default(false) | bool)
+     and not (ansible_facts.kernel | default('') is search('(?i)microsoft|wsl')) }}
 workstation_tools_binaries: >-
   {{ (workstation_tools_groups | map('extract', workstation_tools_releases) | flatten | unique)
+     + (['cryptomator'] if workstation_tools_cryptomator_desktop else [])
      + (['sfw'] if socket_firewall_enabled | bool else []) }}
 workstation_tools_python: >-
   {{ workstation_tools_groups | intersect(workstation_tools_python_catalog.keys() | list)

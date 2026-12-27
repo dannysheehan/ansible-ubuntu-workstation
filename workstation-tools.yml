@@ -3,6 +3,10 @@
   hosts: all
   become: false
   gather_subset: ["!all", "!min", platform, distribution, python, user]
+  pre_tasks:
+    - name: Detect an active desktop for standalone Cryptomator installs
+      ansible.builtin.import_tasks: tasks/desktop-environment.yml
+      when: "'cryptomator' in workstation_tools_groups | default([])"
   roles:
     - role: apt-repositories
       apt_repositories_scope: extras
