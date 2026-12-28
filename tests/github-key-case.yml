@@ -1,0 +1,20 @@
+---
+- name: Prepare the installed key
+  ansible.builtin.copy:
+    content: "{{ 'old' if item.state == 'rotated' else key_bytes }}"
+    dest: "{{ apt_repositories_gh_key_path }}"
+    mode: "{{ item.mode }}"
+  when: item.state != 'absent'
+
+- name: Preview the signing key
+  ansible.builtin.include_tasks:
+    file: ../roles/apt-repositories/tasks/github-cli-key-preview.yml
+    apply:
+      check_mode: true
+      become: false
+
+- name: Check the predicted change
+  ansible.builtin.assert:
+    that:
+      - apt_repositories_gh_preview is not skipped
+      - (apt_repositories_gh_preview is changed) == item.changed

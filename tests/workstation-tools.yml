@@ -30,6 +30,16 @@
           - workstation_tools_packages == ['git-delta']
           - workstation_tools_binaries == ['lazygit']
 
+    - name: Select native build dependencies for SkillSpector
+      vars:
+        workstation_tools_groups: [ai_security]
+        socket_firewall_enabled: false
+      ansible.builtin.assert:
+        that:
+          - workstation_tools_packages | sort == ['build-essential', 'libssl-dev', 'python3-dev']
+          - workstation_tools_python == ['skillspector']
+          - workstation_tools_binaries == []
+
     - name: Check desktop selection including WSL with a display
       vars:
         workstation_tools_groups: "{{ item.groups }}"

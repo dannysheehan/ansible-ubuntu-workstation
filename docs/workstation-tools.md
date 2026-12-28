@@ -104,7 +104,7 @@ ai_tools_selected: [opencode, codex, claude, agy, copilot, grok, hermes]
 | `cli` | Query JSON and YAML with jq and Mike Farah yq. Search with ripgrep and fd, preview with bat, read Markdown with Glow, inspect resources with btop and dust. Use tmux for persistent sessions, direnv for project environments, just for tasks, xh for HTTP, tealdeer for `tldr`, ShellCheck and shfmt for scripts. Benchmark commands with hyperfine and rerun them with watchexec. |
 | `github` | Run selected GitHub Actions locally with act using an existing Docker-compatible engine. |
 | `atlassian` | Install the Teamwork Graph CLI (`twg`). Sign in separately on the workstation when needed. |
-| `ai_security` | Install NVIDIA SkillSpector with uv to review skill directories. |
+| `ai_security` | Install NVIDIA SkillSpector with uv to review skill directories. APT provides the compiler and Python and OpenSSL headers for building yara-python. |
 | `embedded_desktop` | Install Arduino IDE and Etcher on a graphical workstation. |
 | `embedded` | Install esptool and mpremote with uv for ESP and MicroPython boards. |
 | `cryptomator` | Install the pinned CLI and, on native Ubuntu desktops, the Cryptomator AppImage and menu entry. |

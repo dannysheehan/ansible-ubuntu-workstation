@@ -94,3 +94,38 @@
           ansible.builtin.file:
             path: "{{ fixture.path }}"
             state: absent
+
+- name: Check GitHub CLI key previews against a local binary fixture
+  hosts: localhost
+  connection: local
+  gather_subset: ['!all', '!min', python]
+  tasks:
+    - name: Create a temporary key directory
+      ansible.builtin.tempfile:
+        state: directory
+      register: key_fixture
+
+    - name: Test previews without changing the installed key
+      vars:
+        key_bytes: "fixture\u0000data"
+        apt_repositories_gh_key_path: "{{ key_fixture.path }}/installed"
+        apt_repositories_gh_key_url: "file://{{ key_fixture.path }}/upstream"
+      block:
+        - name: Prepare a binary key fixture
+          ansible.builtin.copy:
+            content: "{{ key_bytes }}"
+            dest: "{{ key_fixture.path }}/upstream"
+            mode: "0644"
+
+        - name: Exercise missing, matching, rotated and wrong-mode keys
+          ansible.builtin.include_tasks: github-key-case.yml
+          loop:
+            - {state: absent, changed: true}
+            - {state: present, mode: '0644', changed: false}
+            - {state: rotated, mode: '0644', changed: true}
+            - {state: present, mode: '0600', changed: true}
+      always:
+        - name: Remove the temporary key directory
+          ansible.builtin.file:
+            path: "{{ key_fixture.path }}"
+            state: absent

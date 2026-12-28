@@ -1,0 +1,25 @@
+---
+# get_url uses HEAD in check mode. Compare the binary response without writing it.
+- name: Preview GitHub CLI key content and permissions
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_facts.python.executable }}"
+      - -I
+      - -B
+      - -c
+      - |
+        import pathlib, stat, sys, urllib.request
+        key = pathlib.Path(sys.argv[2])
+        with urllib.request.urlopen(sys.argv[1], timeout=10) as response:
+            data = response.read()
+        if not data:
+            raise ValueError("Empty GitHub CLI signing key")
+        if not key.is_file() or stat.S_IMODE(key.stat().st_mode) != 0o644 or key.read_bytes() != data:
+            print("changed")
+      - "{{ apt_repositories_gh_key_url }}"
+      - "{{ apt_repositories_gh_key_path }}"
+  register: apt_repositories_gh_preview
+  changed_when: apt_repositories_gh_preview.stdout == 'changed'
+  check_mode: false
+  retries: 3
+  delay: 5
