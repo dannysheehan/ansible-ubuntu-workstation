@@ -58,6 +58,8 @@ make ai-upgrade ARGS=--check
 - `ai-outdated` compares installed versions with vendor stable feeds. Missing tools
   are reported separately. Use `ai-install` for those. A feed failure fails
   the audit instead of claiming a tool is current.
+  For Pi, ah, Copilot and Hermes, the role reads the public latest-release
+  redirect and accepts only a stable version tag from the expected repository.
 - `ai-upgrade` updates only eligible native installations. The preview marks
   these as WOULD UPDATE. A second preview after a successful update should
   show no eligible changes unless another release has appeared.
