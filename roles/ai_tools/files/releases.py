@@ -101,12 +101,20 @@ def manage(tool, spec, action, preview, hold=False):
     result["owner"] = "ansible" if own else "external" if found else "absent"
     if action == "outdated":
         # Only explicit audits contact upstream. Installation always uses the pin.
-        feed = {"pi": "https://api.github.com/repos/earendil-works/pi/releases/latest",
-                "ah": "https://api.github.com/repos/nihen/ah/releases/latest",
-                "ccusage": "https://registry.npmjs.org/ccusage/latest"}[tool]
-        with urlopen(feed, timeout=30) as response:
-            data = json.load(response)
-        result["upstream"] = data["version"] if tool == "ccusage" else data["tag_name"].lstrip("v")
+        if tool == "ccusage":
+            with urlopen("https://registry.npmjs.org/ccusage/latest", timeout=30) as response:
+                result["upstream"] = json.load(response)["version"]
+        else:
+            repo = {"pi": "earendil-works/pi", "ah": "nihen/ah"}[tool]
+            base = f"https://github.com/{repo}/releases"
+            target = subprocess.check_output(
+                ["/usr/bin/curl", "-qfsS", "--max-time", "25", "-o", os.devnull,
+                 "-w", "%{redirect_url}", base + "/latest"], text=True, timeout=30,
+            ).strip()
+            match = re.fullmatch(re.escape(base + "/tag/") + r"v?(\d+\.\d+\.\d+)", target)
+            if not match:
+                raise ValueError("unexpected GitHub release redirect")
+            result["upstream"] = match[1]
     if not found and action == "verify":
         raise ValueError(f"{tool} is missing")
     if action == "install" and not current:

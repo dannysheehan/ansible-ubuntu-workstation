@@ -46,6 +46,17 @@ esac
             m.maintain(name, action, policy, approved)
         return output.getvalue()
 
+    def test_github_latest_redirect(self):
+        for tool, repo in (("hermes", "NousResearch/hermes-agent"), ("copilot", "github/copilot-cli")):
+            base = f"https://github.com/{repo}/releases"
+            with patch.object(m, "run", return_value=base + "/tag/v1.2.3") as request:
+                self.assertEqual(m.latest(tool), "1.2.3")
+                self.assertEqual(request.call_args.args[-1], base + "/latest")
+                for bad in ("", base + "/tag/v1.2.3-rc1", "https://example.org/tag/v1.2.3"):
+                    request.return_value = bad
+                    with self.assertRaises(ValueError):
+                        m.latest(tool)
+
     def test_codex_standalone(self):
         binary = self.home / ".codex/packages/standalone/releases/test/bin/codex"
         binary.parent.mkdir(parents=True)

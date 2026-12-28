@@ -78,7 +78,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Resolve stable Neovim metadata once outside the test container
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/neovim/neovim/releases/latest --jq '
+            {neovim_release_metadata: {tag_name, draft, prerelease,
+              assets: [.assets[] | {name, digest, browser_download_url}]}}
+          ' > "$RUNNER_TEMP/neovim.json"
+          chmod 644 "$RUNNER_TEMP/neovim.json"
       - name: Preview, apply twice and smoke test a disposable workstation
         run: |
-          git archive HEAD | docker run --rm -i -w /checkout ubuntu:${{ matrix.release }} \
+          git archive HEAD | docker run --rm -i -w /checkout \
+            --mount "type=bind,src=$RUNNER_TEMP/neovim.json,dst=/run/neovim.json,readonly" ubuntu:${{ matrix.release }} \
             bash -ec 'tar xf - && bash tests/deploy.sh'

@@ -23,6 +23,18 @@ class ReleaseTests(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
 
+    def test_github_latest_redirect(self):
+        for tool, repo in (("pi", "earendil-works/pi"), ("ah", "nihen/ah")):
+            base = f"https://github.com/{repo}/releases"
+            spec = {"version": "1.0.0"}
+            with patch("subprocess.check_output", return_value=base + "/tag/v1.2.3") as request:
+                self.assertEqual(manage(tool, spec, "outdated", False)["upstream"], "1.2.3")
+                self.assertEqual(request.call_args.args[0][-1], base + "/latest")
+                for bad in ("", base + "/tag/v1.2.3-rc1", "https://example.org/tag/v1.2.3"):
+                    request.return_value = bad
+                    with self.assertRaises(ValueError):
+                        manage(tool, spec, "outdated", False)
+
     def test_install_and_upgrade(self):
         for release in ("1.0.0", "1.1.0", "2.0.0"):
             data = f"#!/bin/sh\necho ah {release}\n".encode()

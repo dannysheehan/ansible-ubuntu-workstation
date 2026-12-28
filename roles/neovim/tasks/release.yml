@@ -12,26 +12,32 @@
     return_content: true
     headers:
       Accept: application/vnd.github+json
-  register: neovim_release
+  register: neovim_release_lookup
+  when: neovim_release_metadata is not defined
   changed_when: false
   check_mode: false
   become: false
 
+- name: Select supplied or live Neovim release metadata
+  ansible.builtin.set_fact:
+    neovim_release: "{{ neovim_release_metadata | default(neovim_release_lookup.json) }}"
+
 - name: Require stable release metadata
   ansible.builtin.assert:
     that:
-      - not neovim_release.json.prerelease
-      - not neovim_release.json.draft
-      - neovim_release.json.tag_name is match('^v[0-9]+\.[0-9]+\.[0-9]+$')
+      - neovim_release_version == 'latest' or neovim_release.tag_name == neovim_release_version
+      - not neovim_release.prerelease
+      - not neovim_release.draft
+      - neovim_release.tag_name is match('^v[0-9]+\.[0-9]+\.[0-9]+$')
 
 - name: Locate the native release archive
   ansible.builtin.set_fact:
     neovim_archive_name: "nvim-linux-{{ neovim_architectures[ansible_facts.architecture] }}"
-    neovim_release_path: "{{ neovim_install_root }}/{{ neovim_release.json.tag_name }}-{{ neovim_architectures[ansible_facts.architecture] }}"
+    neovim_release_path: "{{ neovim_install_root }}/{{ neovim_release.tag_name }}-{{ neovim_architectures[ansible_facts.architecture] }}"
 
 - name: Select the download and checksum from release metadata
   ansible.builtin.set_fact:
-    neovim_release_asset: "{{ neovim_release.json.assets | selectattr('name', 'equalto', neovim_archive_name ~ '.tar.gz') | first }}"
+    neovim_release_asset: "{{ neovim_release.assets | selectattr('name', 'equalto', neovim_archive_name ~ '.tar.gz') | first }}"
 
 - name: Require a verifiable upstream archive
   ansible.builtin.assert:
@@ -47,7 +53,7 @@
 
 - name: Report pending Neovim release installation
   ansible.builtin.debug:
-    msg: "Would install {{ neovim_release.json.tag_name }} with checksum {{ neovim_release_asset.digest }}."
+    msg: "Would install {{ neovim_release.tag_name }} with checksum {{ neovim_release_asset.digest }}."
   changed_when: true
   when: ansible_check_mode and not neovim_release_installed.stat.exists
 

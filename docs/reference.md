@@ -173,6 +173,11 @@ retained. This method updates on each Ansible apply, not in the background;
 `neovim_release_version: vX.Y.Z` can pin an available stable release with a
 published archive digest. Linux x86-64 and ARM64 archives are supported.
 
+The headless CI jobs fetch public Neovim metadata once with the runner's
+read-only GitHub token. Each container reuses the same release and SHA-256
+digest for the preview and both applies. Only the metadata enters the container.
+Normal workstation runs query GitHub directly.
+
 For VM testing, bootstrap the existing Vagrant target and run the focused
 playbook with its generated inventory:
 

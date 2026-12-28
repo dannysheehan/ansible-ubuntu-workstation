@@ -23,16 +23,9 @@ FEEDS = {
         f"/manifests/{SYSTEM}_{ARCH}.json",
         "version",
     ),
-    "copilot": (
-        "https://api.github.com/repos/github/copilot-cli/releases/latest",
-        "tag_name",
-    ),
     "grok": ("https://x.ai/cli/unified/latest", None),
-    "hermes": (
-        "https://api.github.com/repos/NousResearch/hermes-agent/releases/latest",
-        "tag_name",
-    ),
 }
+GITHUB_REPOS = {"copilot": "github/copilot-cli", "hermes": "NousResearch/hermes-agent"}
 UPDATERS = {
     "opencode": ["upgrade", "{target}"],
     "agy": ["update"],
@@ -74,6 +67,17 @@ def installed(binary):
 
 
 def latest(name):
+    if name in GITHUB_REPOS:
+        # The public latest-release redirect gives us the tag without a REST request.
+        base = f"https://github.com/{GITHUB_REPOS[name]}/releases"
+        target = run(
+            "/usr/bin/curl", "-qfsS", "--max-time", "25", "-o", os.devnull,
+            "-w", "%{redirect_url}", base + "/latest",
+        )
+        prefix = base + "/tag/"
+        if not target.startswith(prefix):
+            raise ValueError("unexpected GitHub release redirect")
+        return version(target[len(prefix):])
     url, key = FEEDS[name]
     data = run("/usr/bin/curl", "-qfsSL", "--proto", "=https", "--max-time", "25", url)
     value = json.loads(data)[key] if key else data

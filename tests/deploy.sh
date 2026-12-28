@@ -15,6 +15,9 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 make install-requirements
 export ARGS="-e @tests/deploy.yml"
+if [[ -f /run/neovim.json ]]; then
+  ARGS+=" -e @/run/neovim.json"
+fi
 make doctor plan check
 test ! -e "$HOME/.local/bin/chezmoi"
 make apply
