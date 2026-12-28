@@ -5,7 +5,8 @@ workstation_tools_catalog:
   dev_checks: [python3, shellcheck, pre-commit, bats]
   cli: [jq, ripgrep, fd-find, bat, btop, tmux, direnv, just, tealdeer, shellcheck, shfmt, hyperfine]
   git: [git-delta]
-  ai_security: []
+  # SkillSpector may need to compile yara-python when no compatible wheel is available.
+  ai_security: [build-essential, python3-dev, libssl-dev]
   atlassian: []
   embedded: []
   embedded_desktop: [libfuse2t64, xz-utils]
