@@ -1,0 +1,17 @@
+---
+# Desktop packages can reinstall global keys after the initial legacy cleanup.
+# Keep the per-repository Signed-By keyrings and respect the configured removal list.
+- name: Remove legacy global keys restored by desktop packages
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop: "{{ apt_repositories_legacy_files | intersect(apt_repositories_desktop_keys) }}"
+  vars:
+    apt_repositories_desktop_keys:
+      - "{{ apt_repositories_trusted_dir }}/insynchq.gpg"
+      - "{{ apt_repositories_trusted_dir }}/warpdotdev.gpg"
+  register: apt_repositories_desktop_cleanup
+
+- name: Restore the managed source after installing Chrome
+  ansible.builtin.import_tasks: google-source.yml
+  when: "'google-chrome-stable' in gui_apps_apt_packages"

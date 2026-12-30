@@ -31,7 +31,11 @@ if [[ $1 != smoke ]]; then
   test ! -e "$HOME/.local/bin/chezmoi"
   make apply
   make apply | tee /tmp/repeat.log
-  grep -Eq '^localhost +: .*changed=0 +unreachable=0 +failed=0' /tmp/repeat.log
+  if ! grep -Eq '^localhost +: .*changed=0 +unreachable=0 +failed=0' /tmp/repeat.log; then
+    echo 'Repeat deployment must report zero changes. Review these tasks:' >&2
+    awk '/^(TASK|RUNNING HANDLER) / { task=$0 } /^changed:/ && !seen[task]++ { print task }' /tmp/repeat.log >&2
+    exit 1
+  fi
 fi
 if [[ $1 != deploy ]]; then
   make smoke

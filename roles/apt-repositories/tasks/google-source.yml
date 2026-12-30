@@ -1,0 +1,15 @@
+---
+# Use the same deb822 definition before and after the Chrome installer runs.
+- name: Manage the Google Chrome repository
+  ansible.builtin.copy:
+    dest: "{{ apt_repositories_source_dir }}/google-chrome.sources"
+    mode: "0644"
+    content: |
+      Architectures: amd64
+      Components: main
+      X-Repolib-Name: google-chrome
+      Signed-By: /usr/share/keyrings/googlechrome-keyring.asc
+      Suites: stable
+      Types: deb
+      URIs: http://dl.google.com/linux/chrome/deb/
+  notify: Update apt cache

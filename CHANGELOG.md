@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reconcile Chrome, Warp and Insync APT files during desktop installation so a second apply stays clean.
+
 - Add disposable integration and end-to-end runners with read-only test plans.
 
 - Add the optional `go` group for Go, gopls and Delve.
