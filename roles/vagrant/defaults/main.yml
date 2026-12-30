@@ -1,5 +1,8 @@
 ---
 vagrant_workstation_enabled: false
+vagrant_binary: vagrant
+vagrant_workstation_plugins: [vagrant-libvirt]
+vagrant_workstation_gems: []
 
 vagrant_workstation_packages:
   - build-essential
@@ -14,6 +17,3 @@ vagrant_workstation_packages:
 vagrant_workstation_user_groups:
   - kvm
   - libvirt
-
-vagrant_workstation_plugins:
-  - vagrant-libvirt

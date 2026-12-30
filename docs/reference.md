@@ -276,6 +276,38 @@ Or via command line:
 make check ARGS="-K -e vagrant_workstation_enabled=true"
 ```
 
+### Published plugins and local gems
+
+Set both lists in private host variables. Published plugins are installed
+by name. For local plugins, use absolute paths on the target to trusted
+RubyGems builds with their original `name-version.gem` filenames.
+
+```yaml
+vagrant_workstation_enabled: true
+vagrant_workstation_plugins: [vagrant-libvirt, vagrant-hostmanager]
+vagrant_workstation_gems:
+  - "/opt/packages/vagrant-talos-0.1.0.pre.1.gem"
+```
+
+The published list defaults to `[vagrant-libvirt]` on Ubuntu and `[]` on macOS.
+The local list defaults to `[]` on both. Empty lists leave existing plugins
+installed. Use only one source per plugin. A matching local version is skipped,
+so bump the version for changed builds. Move any previous `vagrant_talos_gem`
+path into `vagrant_workstation_gems` as a list entry.
+
+For the experimental [Talos provider](https://github.com/dannysheehan/vagrant-talos),
+build a reviewed checkout with Ruby 3.1+ using `gem build vagrant-talos.gemspec`
+from its root. Copy the resulting gem to the selected target path.
+
+Set `vagrant_workstation_plugins: []` for local gems only. Ubuntu configures
+libvirt packages and groups separately.
+
+After confirming the inventory, preview with `make check ARGS="-K --tags vagrant"`,
+apply with `make apply ARGS="-K --tags vagrant"` and verify with
+`make smoke ARGS="--tags vagrant"`. The main playbook also runs its
+always-tagged base and repository tasks. Supply talosctl and credentials
+separately at runtime. These steps do not contact a Talos node.
+
 ## Installed Software
 
 ### Base Packages (All Environments)

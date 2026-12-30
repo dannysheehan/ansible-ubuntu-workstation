@@ -1,0 +1,7 @@
+---
+- name: Query installed Vagrant plugins
+  ansible.builtin.command:
+    argv: ["{{ vagrant_binary }}", plugin, list]
+    chdir: /
+  register: vagrant_plugin_list
+  changed_when: false

@@ -71,6 +71,8 @@ jobs:
           python tests/identity.py
           python tests/cluster-clients.py
           ansible-playbook -i localhost, -c local tests/workstation-tools.yml
+          ansible-playbook -i localhost, -c local tests/vagrant.yml --check
+          ansible-playbook -i localhost, -c local tests/vagrant.yml
           ansible-playbook -i inventory/examples/remote.ini --syntax-check workstation-tools.yml
           ansible-playbook -i localhost, -c local tests/cluster-selection.yml
           ansible-playbook -i inventory/examples/remote.ini --syntax-check cluster-tools.yml

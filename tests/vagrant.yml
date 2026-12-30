@@ -1,0 +1,95 @@
+---
+- name: Test Vagrant plugins without installing packages or contacting a registry
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Preview plugin selection without an installed Vagrant binary
+      ansible.builtin.import_role:
+        name: vagrant
+        tasks_from: plugins
+      vars:
+        vagrant_binary: /does-not-exist
+        vagrant_workstation_gems: [/tmp/example-provider-1.2.3.gem]
+      when: ansible_check_mode
+
+    - name: Finish the preview before creating fixtures
+      ansible.builtin.meta: end_play
+      when: ansible_check_mode
+
+    - name: Create an isolated Vagrant home
+      ansible.builtin.tempfile:
+        state: directory
+      register: sandbox
+
+    - name: Exercise plugin selection
+      vars:
+        vagrant_binary: "{{ sandbox.path }}/vagrant"
+        vagrant_workstation_plugins: [example-plugin, already-installed]
+        vagrant_workstation_gems:
+          - "{{ sandbox.path }}/vagrant-talos-0.1.0.pre.1.gem"
+          - "{{ sandbox.path }}/local gems/example-provider-1.2.3.gem"
+      environment:
+        HOME: "{{ sandbox.path }}"
+      block:
+        - name: Simulate installed plugins and reject duplicate or unexpected installs
+          ansible.builtin.copy:
+            dest: "{{ sandbox.path }}/vagrant"
+            mode: "0700"
+            content: |
+              #!/bin/sh
+              set -eu
+              case "$*" in
+                "plugin list")
+                  echo 'already-installed (1.0.0)'
+                  echo 'vagrant-talos (0.1.0.pre.10, global)'
+                  if test -f "$HOME/plugins"; then cat "$HOME/plugins"; fi ;;
+                "plugin install example-plugin")
+                  test ! -f "$HOME/plugins"
+                  echo 'example-plugin (0.12.2, global)' > "$HOME/plugins" ;;
+                "plugin install $HOME/vagrant-talos-0.1.0.pre.1.gem --plugin-clean-sources")
+                  test "$#" -eq 4
+                  test ! -f "$HOME/talos"
+                  touch "$HOME/talos"
+                  echo 'vagrant-talos (0.1.0.pre.1, global)' >> "$HOME/plugins" ;;
+                "plugin install $HOME/local gems/example-provider-1.2.3.gem --plugin-clean-sources")
+                  test "$#" -eq 4
+                  test ! -f "$HOME/provider"
+                  touch "$HOME/provider"
+                  echo 'example-provider (1.2.3)' >> "$HOME/plugins" ;;
+                *) exit 1 ;;
+              esac
+
+        - name: Validate the mixed selection
+          ansible.builtin.import_role:
+            name: vagrant
+            tasks_from: validate
+
+        - name: Install missing plugins
+          ansible.builtin.import_role:
+            name: vagrant
+            tasks_from: plugins
+
+        - name: Repeat without reinstalling plugins
+          ansible.builtin.import_role:
+            name: vagrant
+            tasks_from: plugins
+
+        - name: Verify the installed versions
+          ansible.builtin.import_role:
+            name: vagrant
+            tasks_from: verify
+
+        - name: Skip plugin commands when both lists are empty
+          ansible.builtin.import_role:
+            name: vagrant
+            tasks_from: plugins
+          vars:
+            vagrant_workstation_plugins: []
+            vagrant_workstation_gems: []
+            vagrant_binary: /does-not-exist
+      always:
+        - name: Remove the isolated Vagrant home
+          ansible.builtin.file:
+            path: "{{ sandbox.path }}"
+            state: absent

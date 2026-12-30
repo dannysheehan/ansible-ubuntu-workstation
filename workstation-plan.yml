@@ -17,6 +17,9 @@
       ansible.builtin.debug:
         msg:
           environment: "{{ workstation_environment }}"
+          vagrant: "{{ vagrant_workstation_enabled | bool }}"
+          vagrant_plugins: "{{ vagrant_workstation_plugins if vagrant_workstation_enabled | bool else [] }}"
+          vagrant_local_gem_count: "{{ vagrant_workstation_gems | length if vagrant_workstation_enabled | bool else 0 }}"
           cluster_clients: "{{ cluster_requested }}"
           login_shell: "{{ base_user_shell }}"
           gui: "{{ workstation_install_gui_apps }}"

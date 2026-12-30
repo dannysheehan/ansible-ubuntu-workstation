@@ -1,0 +1,7 @@
+---
+# RubyGems uses the last hyphen to separate the name from the version.
+vagrant_gem_names: "{{ vagrant_workstation_gems | map('basename') | map('regex_replace', '-[^-]+[.]gem$', '') | list }}"
+vagrant_installed_plugins: >-
+  {{ vagrant_plugin_list.stdout | regex_findall('(?m)^([A-Za-z0-9_.-]+) [(]([^, )]+)[,)]') }}
+vagrant_plugin_names: "{{ vagrant_installed_plugins | map('first') | list }}"
+vagrant_installed_gems: "{{ vagrant_installed_plugins | map('join', '-') | map('regex_replace', '$', '.gem') | list }}"

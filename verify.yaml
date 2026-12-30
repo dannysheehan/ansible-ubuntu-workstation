@@ -17,6 +17,13 @@
       ansible.builtin.assert:
         that: ansible_facts.distribution == 'Ubuntu'
 
+    - name: Verify selected Vagrant plugins
+      ansible.builtin.import_role:
+        name: vagrant
+        tasks_from: verify
+      when: vagrant_workstation_enabled | bool
+      tags: [vagrant]
+
     - name: Use the same desktop detection as the deployment
       ansible.builtin.import_tasks: tasks/desktop-environment.yml
 
