@@ -65,7 +65,7 @@ setup: ## Prepare controller tooling without starting Vagrant
 	uv pip install --python .venv/bin/python -r requirements.txt
 	$(MAKE) install-requirements
 
-install-requirements: ## Install Ansible Galaxy requirements
+install-requirements: ## Install Git-pinned Ansible collections
 	$(ANSIBLE_BIN)/python scripts/install-collections.py $(ANSIBLE_BIN)/ansible-galaxy
 
 syntax: ## Run playbook syntax check

@@ -26,16 +26,26 @@ update the branch after changes to `main` and squash merge once checks pass.
 The sole maintainer can merge their own PR after CI. Seek a second reviewer
 for changes to login, installers, privileges and workflows whenever possible.
 
-Dependabot checks GitHub Actions and Python dependencies weekly. Renovate
-handles Ansible Galaxy collections in `requirements.yaml`. Both use the same
-PR checks as human changes. Review release notes, upstream commit hashes and
-any new permissions before merging. Keep Actions pinned to full commit hashes.
-Review maintainer-approved fork runs carefully before starting them.
+Renovate handles dependency updates for Git-pinned Ansible collections,
+GitHub Actions, Python controller packages, pre-commit hooks, digest-pinned
+container images and annotated version variables. Dependabot version updates
+are disabled so the two bots do not overlap. Keep Dependabot security alerts
+enabled in the repository settings. Review release notes, upstream commit
+hashes and any new permissions before merging. Keep Actions pinned to full
+commit hashes. Review maintainer-approved fork runs carefully before starting
+them.
+
+Install collections with `make install-requirements`. That command clones
+each collection from its upstream Git repository at the commit SHA in
+`requirements.yaml` and passes `--no-deps`. List every required collection
+explicitly, including transitive dependencies. Do not install from Galaxy.
 
 Dependency review blocks newly introduced moderate or higher vulnerabilities
 in supported dependencies. CodeQL checks source and workflow code. Review
-Galaxy updates and external installer checksums separately. The hosted tests
-use temporary homes and disposable machines. Never supply workstation secrets.
+collection updates and external installer checksums separately. When Renovate
+bumps a checksum-pinned tool version, update the matching archive digest in
+the same change. The hosted tests use temporary homes and disposable machines.
+Never supply workstation secrets.
 
 ## Local hooks
 

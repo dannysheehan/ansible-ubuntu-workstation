@@ -28,6 +28,7 @@ ai_tools_catalog:
     args: [--channel, stable, --non-interactive, --skip-browser, --skip-computer-use, --no-gateway-service]
 
 # npm dist.integrity (SHA-512 in hex) for the native tarballs used by the V2 installer.
+# renovate: datasource=npm depName=@opencode/cli-linux-x64
 ai_tools_opencode_version: 2.6.3
 ai_tools_archives:
   linux-x64: a61a368964a94d72641aa37c227935c79537b369d0eded6c30da0b12f07b37f2a098562ea013e446cbbfa23eb0e50bf3c25463b81980ca645e7ff7f143325684
@@ -70,64 +71,76 @@ ai_tools_platform: "{{ ansible_facts.system | lower }}-{{ 'x64' if ansible_facts
 ai_tools_assets:
   linux-x64:
     pi:
+      # renovate: datasource=github-releases depName=earendil-works/pi extractVersion=^v?(?<version>.*)$
       version: "1.12.0"
       url: https://github.com/earendil-works/pi/releases/download/v1.12.0/pi-linux-x64.tar.gz
       algorithm: sha256
       digest: "993e539ef8b49a0b90e6ea2bf343521af1f340917e4bbeef66c30b71711a0966"
     ccusage:
+      # renovate: datasource=npm depName=ccusage
       version: "20.1.4"
       url: https://registry.npmjs.org/@ccusage/ccusage-linux-x64/-/ccusage-linux-x64-20.1.4.tgz
       algorithm: sha512
       digest: "e08c86d7a175a00d1e8140731eb7136180d64be5aaf0cd1341d51dbb4369612aa09ba34480ce99a927accdee299fadd50d1a3fb809850d4437a8fc375b62427f"
     ah:
+      # renovate: datasource=github-releases depName=nihen/ah extractVersion=^v?(?<version>.*)$
       version: "0.12.2"
       url: https://github.com/nihen/ah/releases/download/v0.12.2/ah-linux-x86_64
       algorithm: sha256
       digest: "4dfb8bb24426469f2b9490fffab6600221c0d3abec8786f6f5e1968a14493cf4"
   linux-arm64:
     pi:
+      # renovate: datasource=github-releases depName=earendil-works/pi extractVersion=^v?(?<version>.*)$
       version: "1.12.0"
       url: https://github.com/earendil-works/pi/releases/download/v1.12.0/pi-linux-arm64.tar.gz
       algorithm: sha256
       digest: "5c3c02ebf6df79153b7dba9642b57f42868e00bc6439f43c258b80bb6ac270b7"
     ccusage:
+      # renovate: datasource=npm depName=ccusage
       version: "20.1.4"
       url: https://registry.npmjs.org/@ccusage/ccusage-linux-arm64/-/ccusage-linux-arm64-20.1.4.tgz
       algorithm: sha512
       digest: "1fbdcb464e704d765bc26ecc4995161305ffd15e0ca27c29e88df2ccdae8e8c3d09bdae97b61c21412a8486834c8af41e943342a0439e4c3e7a97cc7cf768f51"
     ah:
+      # renovate: datasource=github-releases depName=nihen/ah extractVersion=^v?(?<version>.*)$
       version: "0.12.2"
       url: https://github.com/nihen/ah/releases/download/v0.12.2/ah-linux-arm64
       algorithm: sha256
       digest: "53d713c22f5d02ea285a9ac4f6cd40a782640eb49fee1ad7479bcd256ae611a0"
   darwin-arm64:
     pi:
+      # renovate: datasource=github-releases depName=earendil-works/pi extractVersion=^v?(?<version>.*)$
       version: "1.12.0"
       url: https://github.com/earendil-works/pi/releases/download/v1.12.0/pi-darwin-arm64.tar.gz
       algorithm: sha256
       digest: "fbf4a8baf545d3f020c75f69bc4a4222ccad5c30a526c17d54716d7c7069f208"
     ccusage:
+      # renovate: datasource=npm depName=ccusage
       version: "20.1.4"
       url: https://registry.npmjs.org/@ccusage/ccusage-darwin-arm64/-/ccusage-darwin-arm64-20.1.4.tgz
       algorithm: sha512
       digest: "5549ebee6af4252791d3f8e2f42d9eb16a943f9c88f622830a39f4d2ea07430ec5245ce8307350b71102a588f62d7adf8d60a0db37f67cc8436c92f6a7e23762"
     ah:
+      # renovate: datasource=github-releases depName=nihen/ah extractVersion=^v?(?<version>.*)$
       version: "0.12.2"
       url: https://github.com/nihen/ah/releases/download/v0.12.2/ah-darwin-arm64
       algorithm: sha256
       digest: "065d9476e6fa566630b77191cc473436c9f46f26b28f494d6f04976f0e60d4e4"
   darwin-x64:
     pi:
+      # renovate: datasource=github-releases depName=earendil-works/pi extractVersion=^v?(?<version>.*)$
       version: "1.12.0"
       url: https://github.com/earendil-works/pi/releases/download/v1.12.0/pi-darwin-x64.tar.gz
       algorithm: sha256
       digest: "9f80ba641a765dbc97279397f41b635e0a2888094fca70031c132852756e6bcb"
     ccusage:
+      # renovate: datasource=npm depName=ccusage
       version: "20.1.4"
       url: https://registry.npmjs.org/@ccusage/ccusage-darwin-x64/-/ccusage-darwin-x64-20.1.4.tgz
       algorithm: sha512
       digest: "8d5ee37dfe9a3aa5dfefdc4ff09685a649476abe10ad8c8c7c4fea37469dfd298230e63a84f224674e115f6c7e470bb4989d5225a2368da60c385dc7e8634aa4"
     ah:
+      # renovate: datasource=github-releases depName=nihen/ah extractVersion=^v?(?<version>.*)$
       version: "0.12.2"
       url: https://github.com/nihen/ah/releases/download/v0.12.2/ah-darwin-x86_64
       algorithm: sha256

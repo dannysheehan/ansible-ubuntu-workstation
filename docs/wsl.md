@@ -62,7 +62,7 @@ If you want encrypted GitHub CLI credentials, start with the optional
 Tested on Ubuntu 26.04 under WSL 2 on x86-64. Check that `uname -m` reports
 `x86_64` and that the kernel name contains `microsoft` or `WSL`.
 You need sudo and outbound HTTPS access to Ubuntu mirrors, GitHub, Python
-package indexes, Ansible Galaxy and vendor download sites.
+package indexes and vendor download sites.
 
 ```sh
 uname -mr
@@ -106,8 +106,8 @@ cd ~/PROJECTS/ansible-ubuntu-workstation
 make setup
 ```
 
-This creates `.venv` and installs the controller dependencies and the pinned
-Galaxy collection. Use the Make commands as your normal user. The playbook
+This creates `.venv` and installs the controller dependencies and the
+Git-pinned collection. Use the Make commands as your normal user. The playbook
 requests sudo only for tasks that need it.
 
 ### 3. Choose packages and preview
