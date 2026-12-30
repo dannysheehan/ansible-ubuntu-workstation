@@ -64,6 +64,7 @@ jobs:
         run: |
           make install-requirements
           .venv/bin/ansible-lint --offline playbook.yaml verify.yaml workstation-tools.yml
+          make test-runner
           python3 tests/make-targets.py
           make syntax TARGET=inventory/examples/remote.ini
           ansible-playbook -i inventory/examples/remote.ini --syntax-check developer-identity.yml

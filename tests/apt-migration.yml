@@ -95,6 +95,66 @@
             path: "{{ fixture.path }}"
             state: absent
 
+    - name: Create a disposable desktop repository directory
+      ansible.builtin.tempfile:
+        state: directory
+      register: desktop_fixture
+
+    - name: Exercise repository changes made during desktop installation
+      vars:
+        apt_repositories_source_dir: "{{ desktop_fixture.path }}"
+        apt_repositories_trusted_dir: "{{ desktop_fixture.path }}"
+        apt_repositories_legacy_files:
+          - "{{ desktop_fixture.path }}/insynchq.gpg"
+          - "{{ desktop_fixture.path }}/warpdotdev.gpg"
+          - "{{ desktop_fixture.path }}/other.gpg"
+        gui_apps_apt_packages: [google-chrome-stable, insync, warp-terminal]
+      block:
+        - name: Simulate vendor files after APT installs desktop packages
+          ansible.builtin.copy:
+            dest: "{{ desktop_fixture.path }}/{{ item }}"
+            content: "vendor fixture"
+            mode: "0644"
+          loop: [insynchq.gpg, warpdotdev.gpg, other.gpg, google-chrome.sources]
+
+        - name: Apply the desktop post-install tasks
+          ansible.builtin.include_tasks: ../roles/apt-repositories/tasks/desktop-postinstall.yml
+
+        - name: Process the source repair
+          ansible.builtin.meta: flush_handlers
+
+        - name: Verify scoped keys and the restored Chrome definition
+          ansible.builtin.assert:
+            that:
+              - refresh_requested
+              - (desktop_fixture.path ~ '/insynchq.gpg') is not file
+              - (desktop_fixture.path ~ '/warpdotdev.gpg') is not file
+              - (desktop_fixture.path ~ '/other.gpg') is file
+              - >-
+                'Signed-By: /usr/share/keyrings/googlechrome-keyring.asc'
+                in lookup('file', desktop_fixture.path ~ '/google-chrome.sources')
+
+        - name: Reset the desktop refresh signal
+          ansible.builtin.set_fact:
+            refresh_requested: false
+
+        - name: Repeat the desktop repository tasks
+          ansible.builtin.include_tasks: ../roles/apt-repositories/tasks/desktop-postinstall.yml
+
+        - name: Consume any unexpected second notification
+          ansible.builtin.meta: flush_handlers
+
+        - name: Require a clean second desktop run
+          ansible.builtin.assert:
+            that:
+              - not refresh_requested
+              - apt_repositories_desktop_cleanup is not changed
+      always:
+        - name: Remove the temporary desktop repository directory
+          ansible.builtin.file:
+            path: "{{ desktop_fixture.path }}"
+            state: absent
+
 - name: Check GitHub CLI key previews against a local binary fixture
   hosts: localhost
   connection: local

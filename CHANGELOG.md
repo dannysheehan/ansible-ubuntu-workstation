@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Reconcile Chrome, Warp and Insync APT files during desktop installation so a second apply stays clean.
+
+- Add disposable integration and end-to-end runners with read-only test plans.
+
 - Add the optional `go` group for Go, gopls and Delve.
 - Document a local Ubuntu 26.04 WSL installation with an optional CLI profile.
 - Install `python3-debian` before adding vendor repositories. On a fresh

@@ -4,10 +4,24 @@
     name: "{{ gui_apps_apt_packages }}"
     state: present
     cache_valid_time: 3600
+  register: gui_apps_apt_result
   become: true
   when:
     - workstation_install_gui_apps | bool
     - gui_apps_apt_packages | length > 0
+
+- name: Reconcile repository files written by desktop package installers
+  ansible.builtin.include_role:
+    name: apt-repositories
+    tasks_from: desktop-postinstall
+    apply:
+      become: true
+  vars:
+    apt_repositories_source_dir: /etc/apt/sources.list.d
+    apt_repositories_trusted_dir: /etc/apt/trusted.gpg.d
+  when:
+    - not ansible_check_mode
+    - gui_apps_apt_result is changed
 
 - name: Install 1Password desktop app
   ansible.builtin.apt:

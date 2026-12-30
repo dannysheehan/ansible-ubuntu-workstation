@@ -32,7 +32,17 @@ helm plugin verify "$work/$archive" --keyring "$work/trusted.gpg"
 mkdir -p "$plugins"
 stage=$(mktemp -d "$plugins/.staging.XXXXXXXX")
 trap 'rm -rf "$work" "$stage"' EXIT
-tar -xzf "$work/$archive" -C "$stage" diff/plugin.yaml diff/bin/diff
+# Emulated Ubuntu 26.04 cannot reliably extract nested paths with GNU tar.
+python3 -I - "$work/$archive" "$stage" <<'PYTHON'
+import sys
+import tarfile
+
+with tarfile.open(sys.argv[1], "r:gz") as bundle:
+    files = [bundle.getmember(name) for name in ("diff/plugin.yaml", "diff/bin/diff")]
+    if not all(member.isfile() for member in files):
+        raise SystemExit("Expected regular Helm Diff files")
+    bundle.extractall(sys.argv[2], members=files, filter="data")
+PYTHON
 HELM_PLUGINS="$stage" helm diff version
 mv -Tn "$stage/diff" "$plugins/diff"
 test ! -e "$stage/diff"
