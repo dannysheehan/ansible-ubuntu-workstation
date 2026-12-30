@@ -12,6 +12,16 @@
           - workstation_tools_packages == []
           - not workstation_tools_upgrade
 
+    - name: Select Go tools once without pulling in other profiles
+      vars:
+        workstation_tools_groups: [go, go]
+        socket_firewall_enabled: false
+      ansible.builtin.assert:
+        that:
+          - workstation_tools_packages == ['golang-go', 'gopls', 'delve']
+          - workstation_tools_python == []
+          - workstation_tools_binaries == []
+
     - name: Select the Gitea CLI once independently of Git tools
       vars:
         workstation_tools_groups: [gitea, gitea]

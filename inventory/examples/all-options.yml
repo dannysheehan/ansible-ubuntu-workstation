@@ -53,6 +53,7 @@ workstation_tools_groups: [
   # git,               # Review changes with delta and stage hunks with lazygit
   # github,            # Run workflows with act using an existing Docker engine
   # gitea,             # Install tea, then run tea login add on the workstation
+  # go,                # Go toolchain, gopls language server and Delve debugger
   # dev_checks,        # ShellCheck, Gitleaks, pre-commit, Bats and actionlint
   # security,          # Trivy, Syft, Cosign, Gitleaks and OSV-Scanner
   # iac,               # Terraform, OpenTofu, Vault, Packer and infrastructure linting

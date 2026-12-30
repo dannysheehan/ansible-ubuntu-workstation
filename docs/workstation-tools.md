@@ -77,6 +77,31 @@ For other sections use `make cluster-check` or `make ai-check` with the
 same target. Standalone AI commands use `ai_tools_selected` even when
 `ai_tools_enabled` is false in the full play. Review the list first.
 
+## Go development
+
+Add `go` to your existing `workstation_tools_groups` list. For Go alone use
+`workstation_tools_groups: [go]`. This selects the Ubuntu packages `golang-go`, `gopls` and `delve`. Enable the Universe component for the editor and debugger packages.
+
+```zsh
+make extras-check
+make extras-install ARGS=-K
+go version
+gopls version
+dlv version
+```
+
+Preview updates with `make extras-upgrade ARGS=--check` and apply them with
+`make extras-upgrade ARGS=-K`. These commands cover all selected groups.
+
+Each project tracks its dependencies in `go.mod` and checksums in `go.sum`.
+Run `go test ./...` from the module root without activating a virtual environment.
+With [automatic toolchain selection](https://go.dev/doc/toolchain), Go 1.21+
+can download a newer compiler when a project requires one. Check
+`go env GOTOOLCHAIN` and compare `go version` inside the project with
+`GOTOOLCHAIN=local go version` to see which compiler is active. The first
+download needs network access. Editor and debugger versions still follow
+the package manager and may lag behind the project's compiler.
+
 ## Group reference
 
 Choose groups in `inventory/host_vars/localhost.yml` for the default inventory
@@ -100,6 +125,7 @@ ai_tools_selected: [opencode, codex, claude, agy, copilot, grok, hermes]
 | --- | --- |
 | `media` | Convert and inspect audio and video with FFmpeg and download media with yt-dlp. |
 | `encryption` | Install gocryptfs on Ubuntu. Mounting requires FUSE support. No mounts or credentials are configured. |
+| `go` | Install the [Go development tools](#go-development) including gofmt, gopls and Delve. |
 | `dev_checks` | Install Python 3.12+, ShellCheck, Gitleaks, pre-commit, Bats and actionlint. [Enable hooks](../CONTRIBUTING.md#local-hooks) per trusted checkout. |
 | `cli` | Query JSON and YAML with jq and Mike Farah yq. Search with ripgrep and fd, preview with bat, read Markdown with Glow, inspect resources with btop and dust. Use tmux for persistent sessions, direnv for project environments, just for tasks, xh for HTTP, tealdeer for `tldr`, ShellCheck and shfmt for scripts. Benchmark commands with hyperfine and rerun them with watchexec. |
 | `github` | Run selected GitHub Actions locally with act using an existing Docker-compatible engine. |
