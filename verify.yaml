@@ -35,6 +35,17 @@
       failed_when: verify_dpkg.rc != 0 or verify_dpkg.stdout_lines | reject('search', ' installed$') | list | length > 0
       when: verify_packages | length > 0
 
+    - name: Check selected Go tools outside any project
+      ansible.builtin.command:
+        argv: ["{{ item }}", version]
+        chdir: /
+      environment:
+        GOTOOLCHAIN: local
+      loop: [go, gopls, dlv]
+      changed_when: false
+      check_mode: false
+      when: "'go' in workstation_tools_groups | default([])"
+
     - name: Check the optional hook runner without installing Git hooks
       ansible.builtin.command:
         argv: [pre-commit, --version]

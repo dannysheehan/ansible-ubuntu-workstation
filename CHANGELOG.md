@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add the optional `go` group for Go, gopls and Delve.
 - Document a local Ubuntu 26.04 WSL installation with an optional CLI profile.
 - Install `python3-debian` before adding vendor repositories. On a fresh
   preview, report checks that depend on the missing module or new APT indexes.
