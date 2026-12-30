@@ -159,6 +159,8 @@ gui_apps_snap_packages:
 
 # Optional features
 vagrant_workstation_enabled: false
+vagrant_workstation_plugins: [vagrant-libvirt]
+vagrant_workstation_gems: []
 onepassword_enabled: true
 
 # Selecting Helm Diff also selects Helm. Preserve explicit legacy CLI lists.

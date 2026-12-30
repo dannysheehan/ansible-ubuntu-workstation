@@ -143,6 +143,8 @@ gui_apps_zed_enabled: true  # Install Zed when graphical apps are selected
 # gui_apps_snap_packages: [{name: slack}]  # Replace desktop Snap selection
 # cli_snap_packages includes Neovim by default. Preserve it for the snap method.
 vagrant_workstation_enabled: false  # Review virtualization support before enabling
+vagrant_workstation_plugins: [vagrant-libvirt]
+vagrant_workstation_gems: []  # Absolute paths to trusted name-version.gem files on the target
 # See roles/vagrant/defaults/main.yml for packages, user groups and plugins.
 # SSH hardening has its own playbook. Review access and recovery first.
 ssh_hardening_enabled: false

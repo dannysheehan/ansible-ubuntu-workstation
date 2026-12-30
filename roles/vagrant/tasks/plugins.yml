@@ -1,0 +1,35 @@
+---
+- name: Preview plugin selection
+  ansible.builtin.debug:
+    msg:
+      published: "{{ vagrant_workstation_plugins }}"
+      local: "{{ vagrant_gem_names }}"
+  when: ansible_check_mode
+
+- name: Install missing plugins after Vagrant is available
+  when:
+    - not ansible_check_mode
+    - vagrant_workstation_plugins | length > 0 or vagrant_workstation_gems | length > 0
+  block:
+    - name: Read installed plugins
+      ansible.builtin.import_tasks: list.yml
+
+    - name: Install missing published plugins
+      ansible.builtin.command:
+        argv: ["{{ vagrant_binary }}", plugin, install, "{{ item }}"]
+        chdir: /
+      loop: "{{ vagrant_workstation_plugins | unique }}"
+      changed_when: true
+      when: item not in vagrant_plugin_names
+
+    - name: Install missing local gem versions without public gem sources
+      ansible.builtin.command:
+        argv: ["{{ vagrant_binary }}", plugin, install, "{{ item }}", --plugin-clean-sources]
+        chdir: /
+        expand_argument_vars: false
+      loop: "{{ vagrant_workstation_gems }}"
+      loop_control:
+        label: "{{ item | basename }}"
+      changed_when: true
+      no_log: true
+      when: item | basename not in vagrant_installed_gems

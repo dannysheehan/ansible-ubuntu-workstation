@@ -1,0 +1,16 @@
+---
+- name: Require lists of published plugin names and absolute paths to versioned gems
+  ansible.builtin.assert:
+    that:
+      - vagrant_workstation_plugins is sequence and vagrant_workstation_plugins is not string and vagrant_workstation_plugins is not mapping
+      - vagrant_workstation_gems is sequence and vagrant_workstation_gems is not string and vagrant_workstation_gems is not mapping
+      - vagrant_workstation_plugins | reject('match', '^[A-Za-z0-9_][A-Za-z0-9_.-]*$') | list | length == 0
+      - vagrant_workstation_gems | reject('match', '^/(.*/)?[A-Za-z0-9_][A-Za-z0-9_.-]*-[0-9]+([.][A-Za-z0-9]+)*[.]gem$') | list | length == 0
+    quiet: true
+
+- name: Require a single source and version for each plugin
+  ansible.builtin.assert:
+    that:
+      - vagrant_gem_names | unique | length == vagrant_gem_names | length
+      - vagrant_gem_names | intersect(vagrant_workstation_plugins) | length == 0
+    quiet: true

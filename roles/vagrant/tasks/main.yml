@@ -3,6 +3,9 @@
   when: vagrant_workstation_enabled | bool
   tags: [vagrant]
   block:
+    - name: Validate plugin selection
+      ansible.builtin.import_tasks: validate.yml
+
     - name: Report Vagrant and libvirt packages that would be installed
       ansible.builtin.debug:
         msg: "Would install Vagrant, libvirt/QEMU packages, and Vagrant plugins"
@@ -34,23 +37,6 @@
         - not ansible_check_mode
         - vagrant_workstation_group_membership.results | selectattr('changed') | list | length > 0
 
-    - name: Query installed Vagrant plugins
-      ansible.builtin.command: vagrant plugin list
-      register: vagrant_workstation_plugin_list
-      changed_when: false
+    - name: Manage Vagrant plugins as the workstation user
+      ansible.builtin.import_tasks: plugins.yml
       become: false
-      when: not ansible_check_mode
-
-    - name: Install Vagrant plugins
-      ansible.builtin.command:
-        argv:
-          - vagrant
-          - plugin
-          - install
-          - "{{ item }}"
-      loop: "{{ vagrant_workstation_plugins }}"
-      changed_when: true
-      become: false
-      when:
-        - not ansible_check_mode
-        - item not in (vagrant_workstation_plugin_list.stdout_lines | map('split') | select | map('first') | list)

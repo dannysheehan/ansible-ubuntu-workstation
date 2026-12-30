@@ -1,0 +1,12 @@
+---
+- name: Validate plugin selection
+  ansible.builtin.import_tasks: validate.yml
+
+- name: Read installed plugins for verification
+  ansible.builtin.import_tasks: list.yml
+
+- name: Verify published plugins and exact local gem versions
+  ansible.builtin.assert:
+    that:
+      - vagrant_workstation_plugins | difference(vagrant_plugin_names) | length == 0
+      - vagrant_workstation_gems | map('basename') | difference(vagrant_installed_gems) | length == 0
