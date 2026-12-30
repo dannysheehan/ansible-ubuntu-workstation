@@ -77,11 +77,21 @@
         checksum: "{{ neovim_release_asset.digest }}"
         mode: "0644"
 
-    - name: Extract the complete Neovim runtime
-      ansible.builtin.unarchive:
-        src: "{{ neovim_release_path }}/archive.tar.gz"
-        dest: "{{ neovim_release_path }}/"
-        remote_src: true
+    # GNU tar on emulated Ubuntu 26.04 can fail on nested paths with ENOSYS.
+    # The target Python supports safe extraction on both supported releases.
+    - name: Extract the verified Neovim runtime
+      ansible.builtin.command:
+        argv:
+          - "{{ ansible_facts.python.executable }}"
+          - -I
+          - -m
+          - tarfile
+          - --filter
+          - data
+          - --extract
+          - "{{ neovim_release_path }}/archive.tar.gz"
+          - "{{ neovim_release_path }}"
+        creates: "{{ neovim_release_path }}/{{ neovim_archive_name }}/bin/nvim"
 
 - name: Validate the candidate Neovim runtime before activation
   ansible.builtin.command:
