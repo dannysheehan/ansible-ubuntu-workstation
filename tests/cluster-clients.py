@@ -59,7 +59,7 @@ with tempfile.TemporaryDirectory() as home, patch.dict(os.environ, {"HOME": home
             assert install({"fixture": zipped}, False, False, "workstation-tools")["changed"] == expected
         link = Path(home) / ".local/bin/fixture"
         assert link.read_bytes() == payload
-        assert link.resolve().is_relative_to(Path(home) / ".local/share/workstation-tools")
+        assert link.resolve().is_relative_to(Path(home).resolve() / ".local/share/workstation-tools")
         assert not list(Path(home).rglob("ignored"))
 
 # User-level tools must be available at a predictable location even over SSH.
@@ -69,7 +69,7 @@ with tempfile.TemporaryDirectory() as home, patch.dict(os.environ, {"HOME": home
     assert not binary.parent.exists()
     with patch.dict(install.__globals__, urlopen=lambda *a, **kw: Response(payload)):
         assert install({"true": asset}, False, False, "base-tools")["changed"] == ["true"]
-        assert binary.resolve().is_relative_to(Path(home) / ".local/share/base-tools")
+        assert binary.resolve().is_relative_to(Path(home).resolve() / ".local/share/base-tools")
         assert install({"true": asset}, False, False, "base-tools")["changed"] == []
         binary.unlink()
         binary.write_bytes(b"local")

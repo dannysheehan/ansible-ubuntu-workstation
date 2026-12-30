@@ -261,3 +261,25 @@ hooks-update: ## Refresh frozen hook revisions for review
 
 hooks-uninstall: ## Restore the previous pre-commit hook if present
 	pre-commit uninstall
+
+.PHONY: test-runner integration-plan integration e2e-plan e2e
+export BOX PROVIDER PROFILE
+test-runner: ## Exercise test routing and cleanup without creating guests
+	python3 -B tests/runner_test.py
+
+integration-plan: ## Preview isolated integration targets
+integration: ## Run disposable provisioning tests
+e2e-plan: ## Preview disposable machines and profiles
+e2e: ## Provision, repeat, restart and verify disposable machines
+integration-plan integration e2e-plan e2e:
+	@python3 -B tests/runner.py $@
+
+.PHONY: test
+test: test-runner ## Run offline controller and selection checks
+	python3 tests/make-targets.py
+	python3 tests/identity.py
+	python3 tests/cluster-clients.py
+	$(ANSIBLE_BIN)/ansible-playbook -i localhost, -c local tests/workstation-tools.yml
+	$(ANSIBLE_BIN)/ansible-playbook -i localhost, -c local tests/cluster-selection.yml
+	$(ANSIBLE_BIN)/ansible-playbook -i localhost, -c local tests/vagrant.yml --check
+	$(ANSIBLE_BIN)/ansible-playbook -i localhost, -c local tests/vagrant.yml
