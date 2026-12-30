@@ -183,3 +183,9 @@ inventories with `make vagrant-inventory`. Run `make syntax` and `make lint` aft
 Follow the [client guide](docs/cluster-tools.md) to choose Kubernetes tools,
 Argo CD, Flux, SOPS, age, Cilium, Hubble, Rollouts and Workflows.
 Use `make cluster-check` before `make cluster-install` with your chosen TARGET.
+
+## AI-assisted maintenance
+
+The maintainer uses AI tools to help maintain this project, including its
+documentation. The maintainer decides which changes to merge and remains
+responsible for the project.
