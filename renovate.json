@@ -1,46 +1,16 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "config:recommended",
-    "helpers:pinGitHubActionDigests"
+    "github>dannysheehan/security-standards:renovate#43a6a38a07931fe1a23a82833cfd1f79a6aded5b"
   ],
-  "minimumReleaseAge": "7 days",
-  "internalChecksFilter": "strict",
-  "automerge": false,
-  "packageRules": [
-    {
-      "description": "Pin GitHub Actions and pre-commit hooks",
-      "matchManagers": [
-        "github-actions",
-        "pre-commit"
-      ],
-      "pinDigests": true
-    },
-    {
-      "description": "Pin Docker images",
-      "matchDatasources": [
-        "docker"
-      ],
-      "pinDigests": true
-    },
-    {
-      "description": "Keep Git collection installs pinned to the release commit SHA",
-      "matchDepTypes": [
-        "ansible-git"
-      ],
-      "pinDigests": true
-    },
-    {
-      "description": "GHCR and Codeberg do not provide release timestamps; review Docker updates manually",
-      "matchDatasources": [
-        "docker"
-      ],
-      "minimumReleaseAgeBehaviour": "timestamp-optional"
-    }
+  "enabledManagers": [
+    "custom.regex",
+    "pre-commit",
+    "github-actions",
+    "pip_requirements",
+    "dockerfile",
+    "docker-compose"
   ],
-  "vulnerabilityAlerts": {
-    "minimumReleaseAge": null
-  },
   "ansible-galaxy": {
     "enabled": false
   },
@@ -101,14 +71,6 @@
       "versioningTemplate": "docker"
     }
   ],
-  "enabledManagers": [
-    "custom.regex",
-    "pre-commit",
-    "github-actions",
-    "pip_requirements",
-    "dockerfile",
-    "docker-compose"
-  ],
   "pre-commit": {
     "enabled": true
   },
@@ -116,5 +78,21 @@
     "before 6am on wednesday"
   ],
   "timezone": "UTC",
-  "prConcurrentLimit": 2
+  "prConcurrentLimit": 2,
+  "packageRules": [
+    {
+      "description": "Keep Git collection installs pinned to the release commit SHA",
+      "matchDepTypes": [
+        "ansible-git"
+      ],
+      "pinDigests": true
+    },
+    {
+      "description": "Review Docker digest updates when the registry omits a release date",
+      "matchDatasources": [
+        "docker"
+      ],
+      "minimumReleaseAgeBehaviour": "timestamp-optional"
+    }
+  ]
 }
