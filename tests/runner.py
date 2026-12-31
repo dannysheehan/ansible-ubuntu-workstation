@@ -27,7 +27,7 @@ def snapshot(dest):
     # Include tracked edits but never a local inventory, Makefile.local or .git.
     paths = run("git", "ls-files", "-z", "--", "Makefile", "ansible.cfg",
                 "doctor.yml", "playbook.yaml", "verify.yaml", "workstation-plan.yml", "requirements.yaml",
-                "requirements.txt", "roles", "tasks", "scripts", "group_vars", "action_plugins",
+                "requirements.txt", "requirements.lock", "roles", "tasks", "scripts", "group_vars", "action_plugins",
                 "Brewfile*", stdout=subprocess.PIPE, cwd=ROOT).stdout
     for entry in paths.decode().split("\0"):
         if not entry:

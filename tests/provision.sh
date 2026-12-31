@@ -25,7 +25,8 @@ if [[ -f /run/neovim.json ]]; then
 fi
 if [[ $1 != smoke ]]; then
   python3 -m venv .venv
-  .venv/bin/python -m pip install -r requirements.txt
+  make lock-check
+  .venv/bin/python -m pip install --require-hashes --only-binary=:all: -r requirements.lock
   make install-requirements
   make doctor plan check
   test ! -e "$HOME/.local/bin/chezmoi"
