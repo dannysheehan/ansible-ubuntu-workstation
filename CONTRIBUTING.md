@@ -88,3 +88,24 @@ before running hooks, checks workflow files with actionlint, tests hook
 installation in a temporary repository and runs Ansible lint. A fixup commit
 will leave an earlier leaked secret in the scan range. Follow [SECURITY.md](SECURITY.md)
 if a real credential is exposed.
+
+## Controller Python lock
+
+Use Python 3.12 or newer and run `make setup`. Add `SOCKET_FIREWALL=1`
+to setup and lock commands when using Socket Firewall. Use a fresh virtual
+environment to verify a clean install. Existing packages are not rehashed.
+
+Edit `requirements.txt` and run `make lock` to regenerate `requirements.lock`.
+Use `make lock-update` for an intentional refresh of compatible pins. Both
+use uv, a seven-day release cutoff and binary wheels. Review all version,
+marker and hash changes before committing the same files in both workstation
+repositories. Python 3.12 uses Ansible 2.21 and newer interpreters use 2.22.
+
+`make lock-check` checks the input fingerprint, direct names and hashed
+pin format offline. Installation verifies downloaded wheels. If a wheel is
+missing, check platform support and review a compatible release. Keep hash
+verification enabled. Hook environments are managed separately by pre-commit.
+
+On Intel macOS, the locked cryptography release lacks a compatible wheel.
+Use an Apple Silicon or Linux controller and target the workstation over SSH.
+Keep the locked version and binary-only policy in place.

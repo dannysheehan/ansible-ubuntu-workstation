@@ -59,10 +59,29 @@ target-plan: plan ## Alias for plan
 help: ## Show available commands
 	@grep -E '^[a-zA-Z0-9_-]+:.*##' Makefile | awk -F ':.*## ' '{printf "  %-34s %s\n", $$1, $$2}'
 
+SOCKET_FIREWALL ?= 0
+ifeq ($(SOCKET_FIREWALL),1)
+UV_INSTALL = "$(HOME)/.local/bin/sfw" uv
+else ifeq ($(SOCKET_FIREWALL),0)
+UV_INSTALL = uv
+else
+$(error SOCKET_FIREWALL must be 0 or 1)
+endif
+
 .PHONY: setup
-setup: ## Prepare controller tooling without starting Vagrant
+.PHONY: lock lock-check lock-update
+lock: ## Refresh controller lock, keeping compatible pins
+	python3 -I scripts/python-lock.py --write $(if $(filter 1,$(SOCKET_FIREWALL)),--socket)
+
+lock-update: ## Re-resolve eligible controller dependencies
+	python3 -I scripts/python-lock.py --write --upgrade $(if $(filter 1,$(SOCKET_FIREWALL)),--socket)
+
+lock-check: ## Verify input fingerprint and hashed pins offline
+	python3 -I scripts/python-lock.py
+
+setup: lock-check ## Prepare controller tooling without starting Vagrant
 	uv venv --allow-existing .venv
-	uv pip install --python .venv/bin/python -r requirements.txt
+	$(UV_INSTALL) pip install --python .venv/bin/python --only-binary=:all: --require-hashes -r requirements.lock
 	$(MAKE) install-requirements
 
 install-requirements: ## Install Git-pinned Ansible collections

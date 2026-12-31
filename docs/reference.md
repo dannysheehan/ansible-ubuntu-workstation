@@ -71,7 +71,7 @@ Create a virtual environment for this repository's Ansible tooling:
 ```bash
 python3 -m venv .venv
 . .venv/bin/activate
-uv pip install -r requirements.txt
+uv pip install --require-hashes --only-binary=:all: -r requirements.lock
 ```
 
 Install required Ansible collections:
@@ -85,7 +85,7 @@ SHA pinned in `requirements.yaml`. Galaxy is not used.
 
 ### Python Packages and Applications
 
-- Local Python dependencies for working on this repository belong in `requirements.txt` and are installed into the activated virtual environment with `uv pip install -r requirements.txt`.
+- Local Python dependencies for working on this repository belong in `requirements.txt` and are installed into the activated virtual environment with `uv pip install --require-hashes --only-binary=:all: -r requirements.lock`.
 - Python command-line applications provisioned onto a workstation belong in `base_uv_tools_to_install` in `group_vars/all.yml`; the `base` role installs them with `uv tool install`.
 - For target binaries, review the fixed release URL, SHA-256 and regular archive member together in [the catalog](../group_vars/all.yml) and [uv pins](../roles/base/vars/main.yml). Verify the archive digest against upstream metadata before committing an update.
 - Existing filters using `repository` still work. Replace any custom `gh-release-install` entries with `name`, `repository`, `url`, `sha256` and `member` fields as shown in the catalog. The x86-64 installer writes under `~/.local/share/base-tools` and links into `~/.local/bin`.
