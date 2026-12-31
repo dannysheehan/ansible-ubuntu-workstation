@@ -60,6 +60,19 @@
     },
     {
       "customType": "regex",
+      "description": "Update Ansible roles from upstream Git, keeping commit SHA pins",
+      "managerFilePatterns": [
+        "/^requirements\\.yaml$/"
+      ],
+      "matchStrings": [
+        "# role: [A-Za-z0-9_.-]+\\n  - src: https://github\\.com/(?<depName>[\\w.-]+/[\\w.-]+)\\.git\\n    scm: git\\n    version: \"(?<currentDigest>[a-f0-9]{40})\" # tag=(?<currentValue>v?\\d+\\.\\d+\\.\\d+)"
+      ],
+      "datasourceTemplate": "github-tags",
+      "versioningTemplate": "semver",
+      "depTypeTemplate": "ansible-git"
+    },
+    {
+      "customType": "regex",
       "description": "Update annotated version variables",
       "managerFilePatterns": [
         "/\\.ya?ml$/",
