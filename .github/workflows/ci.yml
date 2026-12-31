@@ -42,13 +42,16 @@ jobs:
         if: github.event_name != 'pull_request'
         run: |
           command -v shellcheck || sudo apt-get install -y shellcheck
+          # renovate: datasource=pypi depName=pre-commit
           python -m pip install pre-commit==4.7.0
           pre-commit run shellcheck --all-files
           pre-commit run markdownlint-cli2 --all-files
 
       - name: Install Ansible collections
         if: hashFiles('requirements.yaml') != ''
-        run: make install-requirements
+        run: |
+          command -v git >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y git; }
+          make install-requirements
 
       - name: Check identity bootstrap and target plan
         run: |
@@ -73,7 +76,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        release: ["24.04", "26.04"]
+        include:
+          - release: "24.04"
+            # renovate: datasource=docker depName=ubuntu versioning=docker
+            image: ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
+          - release: "26.04"
+            # renovate: datasource=docker depName=ubuntu versioning=docker
+            image: ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -90,5 +99,5 @@ jobs:
       - name: Preview, apply twice and smoke test a disposable workstation
         run: |
           git archive HEAD | docker run --rm -i -w /checkout \
-            --mount "type=bind,src=$RUNNER_TEMP/neovim.json,dst=/run/neovim.json,readonly" ubuntu:${{ matrix.release }} \
+            --mount "type=bind,src=$RUNNER_TEMP/neovim.json,dst=/run/neovim.json,readonly" "${{ matrix.image }}" \
             bash -ec 'tar xf - && bash tests/deploy.sh'

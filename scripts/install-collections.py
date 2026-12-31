@@ -1,42 +1,48 @@
-"""Install the locked collections, with a verified source for Galaxy outages."""
+#!/usr/bin/env python3
+"""Install Ansible collections from upstream Git at pinned commit SHAs."""
 
-import hashlib
+import re
+import shutil
 import subprocess
 import sys
-import tarfile
-import tempfile
-import urllib.request
 from pathlib import Path
 
 import yaml
 
-# Upstream community.general tag 12.6.0, peeled to its release commit.
-COMMIT = "25b09239f67f73b82a81418017dd0dfd58e50d6f"
-SHA256 = "8823223c153892324149cb6d106eb1e0b98c34ca281a7ce45ad846ebbfbe7974"
-LOCK = {"collections": [{"name": "community.general", "version": "12.6.0"}]}
+REQUIREMENTS = Path("requirements.yaml")
+SHA = re.compile(r"^[a-f0-9]{40}$")
+GIT_SOURCE = re.compile(r"^https://github\.com/[\w.-]+/[\w.-]+\.git$")
+
+
+def load_collections():
+    data = yaml.safe_load(REQUIREMENTS.read_text()) or {}
+    collections = data.get("collections") or []
+    if not collections:
+        sys.exit("requirements.yaml lists no collections")
+    for entry in collections:
+        if not isinstance(entry, dict):
+            sys.exit("each collection must be a mapping with a Git source and commit SHA")
+        source = entry.get("name", "")
+        version = str(entry.get("version", ""))
+        if entry.get("type") != "git" or not GIT_SOURCE.fullmatch(source):
+            sys.exit(f"{source or entry!r} must install from an upstream GitHub repository")
+        if not SHA.fullmatch(version):
+            sys.exit(f"{source} must be pinned to a full 40-character commit SHA")
+    if data.get("roles"):
+        sys.exit("roles must also be listed as Git sources pinned to commit SHAs")
+    return collections
 
 
 def main():
-    install = [sys.argv[1], "collection", "install", *sys.argv[2:]]
-    requirements = Path("requirements.yaml")
-    result = subprocess.run([*install, "-r", str(requirements)])
-    if not result.returncode:
-        return
-    if yaml.safe_load(requirements.read_text()) != LOCK:
-        sys.exit("Galaxy failed and the fallback does not match requirements.yaml")
-
-    print("Galaxy install failed. Verifying upstream community.general 12.6.0.", flush=True)
-    url = f"https://codeload.github.com/ansible-collections/community.general/tar.gz/{COMMIT}"
-    with tempfile.TemporaryDirectory() as tmp:
-        archive = Path(tmp) / "source.tar.gz"
-        with urllib.request.urlopen(url, timeout=60) as response:
-            archive.write_bytes(response.read())
-        if hashlib.sha256(archive.read_bytes()).hexdigest() != SHA256:
-            sys.exit("Unexpected community.general archive checksum")
-        with tarfile.open(archive) as source:
-            source.extractall(tmp, filter="data")
-        collection = Path(tmp) / f"community.general-{COMMIT}"
-        subprocess.run([*install, "--offline", str(collection)], check=True)
+    if not shutil.which("git"):
+        sys.exit("git is required to install collections from upstream repositories")
+    galaxy = sys.argv[1] if len(sys.argv) > 1 else "ansible-galaxy"
+    extra = [arg for arg in sys.argv[2:] if arg not in ("--no-deps", "-n")]
+    load_collections()
+    subprocess.run(
+        [galaxy, "collection", "install", "--no-deps", "-r", str(REQUIREMENTS), *extra],
+        check=True,
+    )
 
 
 if __name__ == "__main__":

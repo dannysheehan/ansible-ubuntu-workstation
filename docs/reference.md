@@ -61,8 +61,8 @@ WSL uses the official-release installation method for Neovim instead.
 ## Prerequisites
 
 - Ubuntu workstation with `sudo` access
-- `python3`, `python3-venv`, and `uv`
-- Network access to the configured package repositories
+- `python3`, `python3-venv`, `uv`, and `git`
+- Network access to GitHub and the configured package repositories
 
 ## Local Setup
 
@@ -77,8 +77,11 @@ uv pip install -r requirements.txt
 Install required Ansible collections:
 
 ```bash
-ansible-galaxy collection install -r requirements.yaml
+make install-requirements
 ```
+
+This clones each collection from its upstream Git repository at the commit
+SHA pinned in `requirements.yaml`. Galaxy is not used.
 
 ### Python Packages and Applications
 

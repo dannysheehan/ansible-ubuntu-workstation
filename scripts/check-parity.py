@@ -43,7 +43,8 @@ def manifest(root):
                 "cilium_tools_enabled", "cilium_tools_selected", "argo_workflows_enabled", "argo_rollouts_enabled"):
         result[key] = settings[key]
     for name in ("ai-tools.yml", "tasks/chezmoi.yml", "requirements.yaml", "requirements.txt", "renovate.json",
-                 ".pre-commit-config.yaml", ".markdownlint.json", "tests/hooks.sh", ".github/dependabot.yml", ".github/workflows/ai-installers.yml", "scripts/check-parity.py"):
+                 ".pre-commit-config.yaml", ".markdownlint.json", "tests/hooks.sh", ".github/workflows/ai-installers.yml", "scripts/check-parity.py",
+                 "scripts/workflow_pins.py", "scripts/test_workflow_pins.py", "scripts/check_release_pins.py"):
         result[name] = read(root, name)
     for role in ("roles/ai_tools", "roles/developer_identity"):
         for path in (root / role).rglob("*"):

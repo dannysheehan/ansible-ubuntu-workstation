@@ -67,14 +67,14 @@ class RunnerTests(unittest.TestCase):
     def test_failed_create_never_deletes(self, command):
         command.side_effect = RuntimeError()
         with self.assertRaises(RuntimeError):
-            runner.orb("fixture", "ubuntu:24.04", self.checkout, "ci", self.stage)
+            runner.orb("fixture", runner.UBUNTU_IMAGES["24.04"], self.checkout, "ci", self.stage)
         self.assertEqual(command.call_count, 1)
 
     @patch("runner.run")
     def test_failed_upload_deletes_own_guest(self, command):
         command.side_effect = [None, RuntimeError(), None]
         with self.assertRaises(RuntimeError):
-            runner.orb("fixture", "ubuntu:24.04", self.checkout, "ci", self.stage)
+            runner.orb("fixture", runner.UBUNTU_IMAGES["24.04"], self.checkout, "ci", self.stage)
         self.assertIn("--isolated", command.call_args_list[0].args)
         self.assertIn("--isolate-network", command.call_args_list[0].args)
         self.assertEqual(command.call_args.args, ("orbctl", "delete", "-f", "fixture"))
@@ -83,7 +83,7 @@ class RunnerTests(unittest.TestCase):
     def test_remote_docker_refused(self, command):
         command.return_value.stdout = "tcp://example.com"
         with self.assertRaises(ValueError):
-            runner.docker("fixture", "ubuntu:24.04", self.checkout, "ci", self.stage)
+            runner.docker("fixture", runner.UBUNTU_IMAGES["24.04"], self.checkout, "ci", self.stage)
         self.assertEqual(command.call_count, 1)
 
     @patch("runner.run")
@@ -91,7 +91,7 @@ class RunnerTests(unittest.TestCase):
         command.side_effect = [subprocess.CompletedProcess([], 0, "unix:///tmp/docker.sock"),
                                None, None, None, subprocess.CompletedProcess([], 0, "1"), None]
         with self.assertRaises(RuntimeError):
-            runner.docker("fixture", "ubuntu:24.04", self.checkout, "ci", self.stage)
+            runner.docker("fixture", runner.UBUNTU_IMAGES["24.04"], self.checkout, "ci", self.stage)
         self.assertEqual(command.call_args.args[-3:], ("rm", "-f", "fixture"))
 
     @patch.dict(os.environ, {"VAGRANT_CWD": "private", "VAGRANT_DOTFILE_PATH": "private"})

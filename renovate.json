@@ -1,13 +1,120 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"],
-  "enabledManagers": ["ansible-galaxy", "pre-commit"],
-  "pre-commit": {"enabled": true},
-  "ansible-galaxy": {
-    "managerFilePatterns": ["/^requirements\\.yaml$/"]
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests"
+  ],
+  "minimumReleaseAge": "7 days",
+  "internalChecksFilter": "strict",
+  "automerge": false,
+  "packageRules": [
+    {
+      "description": "Pin GitHub Actions and pre-commit hooks",
+      "matchManagers": [
+        "github-actions",
+        "pre-commit"
+      ],
+      "pinDigests": true
+    },
+    {
+      "description": "Pin Docker images",
+      "matchDatasources": [
+        "docker"
+      ],
+      "pinDigests": true
+    },
+    {
+      "description": "Keep Git collection installs pinned to the release commit SHA",
+      "matchDepTypes": [
+        "ansible-git"
+      ],
+      "pinDigests": true
+    },
+    {
+      "description": "GHCR and Codeberg do not provide release timestamps; review Docker updates manually",
+      "matchDatasources": [
+        "docker"
+      ],
+      "minimumReleaseAgeBehaviour": "timestamp-optional"
+    }
+  ],
+  "vulnerabilityAlerts": {
+    "minimumReleaseAge": null
   },
-  "schedule": ["before 6am on wednesday"],
+  "ansible-galaxy": {
+    "enabled": false
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Update Ansible collections from upstream Git, keeping commit SHA pins",
+      "managerFilePatterns": [
+        "/(^|/)(requirements|galaxy)\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "# collection: [a-z0-9_]+\\.[a-z0-9_]+\\n  - name: https://github\\.com/(?<depName>[\\w.-]+/[\\w.-]+)\\.git\\n    type: git\\n    version: \"(?<currentDigest>[a-f0-9]{40})\" # tag=(?<currentValue>v?\\d+\\.\\d+\\.\\d+)"
+      ],
+      "datasourceTemplate": "github-tags",
+      "versioningTemplate": "semver",
+      "depTypeTemplate": "ansible-git"
+    },
+    {
+      "customType": "regex",
+      "description": "Update Ansible roles from upstream Git, keeping commit SHA pins",
+      "managerFilePatterns": [
+        "/^requirements\\.yaml$/"
+      ],
+      "matchStrings": [
+        "# role: [A-Za-z0-9_.-]+\\n  - src: https://github\\.com/(?<depName>[\\w.-]+/[\\w.-]+)\\.git\\n    scm: git\\n    version: \"(?<currentDigest>[a-f0-9]{40})\" # tag=(?<currentValue>v?\\d+\\.\\d+\\.\\d+)"
+      ],
+      "datasourceTemplate": "github-tags",
+      "versioningTemplate": "semver",
+      "depTypeTemplate": "ansible-git"
+    },
+    {
+      "customType": "regex",
+      "description": "Update annotated version variables",
+      "managerFilePatterns": [
+        "/\\.ya?ml$/",
+        "/(^|/)\\.github/workflows/[^/]+\\.ya?ml$/",
+        "/(^|/)\\.pre-commit-config\\.yaml$/",
+        "/\\.py$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>[a-zA-Z0-9._-]+) depName=(?<depName>[^\\s]+)(?: packageName=(?<packageName>[^\\s]+))?(?: versioning=(?<versioning>[^\\s]+))?(?: extractVersion=(?<extractVersion>[^\\s]+))?\\n[^\\n]*?(?<currentValue>v?\\d+\\.\\d+[^\\s\"'#@]*)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?"
+      ],
+      "versioningTemplate": "{{#if versioning}}{{{versioning}}}{{else}}semver-coerced{{/if}}"
+    },
+    {
+      "customType": "regex",
+      "description": "Update digest-pinned container images",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/[^/]+\\.ya?ml$/",
+        "/(^|/)tests/runner\\.py$/",
+        "/(^|/)Dockerfile$/",
+        "/(^|/)Containerfile$/"
+      ],
+      "matchStrings": [
+        "(?<depName>[a-zA-Z0-9][a-zA-Z0-9._/-]*):(?<currentValue>v?[0-9][a-zA-Z0-9._-]*)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
+    }
+  ],
+  "enabledManagers": [
+    "custom.regex",
+    "pre-commit",
+    "github-actions",
+    "pip_requirements",
+    "dockerfile",
+    "docker-compose"
+  ],
+  "pre-commit": {
+    "enabled": true
+  },
+  "schedule": [
+    "before 6am on wednesday"
+  ],
   "timezone": "UTC",
-  "prConcurrentLimit": 2,
-  "automerge": false
+  "prConcurrentLimit": 2
 }

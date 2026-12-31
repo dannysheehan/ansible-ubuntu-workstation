@@ -17,7 +17,7 @@ The workflow validates the Ansible workstation automation by:
 - checking shell scripts and Markdown with pre-commit on pushes and manual runs
   (pull requests run these checks once in the full Controller tests suite)
 - installing the repository Python tooling from `requirements.txt`
-- installing Ansible collections from `requirements.yaml`
+- installing Ansible collections from the Git pins in `requirements.yaml`
 - running `ansible-lint playbook.yaml`
 - validating `inventory/hosts`
 - running an Ansible syntax check for `playbook.yaml`
@@ -38,7 +38,8 @@ run it manually with a public sibling named `ansible-macos-workstation`.
 ## Branch Protection
 
 Protect `main` and require Controller tests and Dependency review from
-`review.yml` plus Lint and validate Ansible from `ci.yml` before merging.
+`review.yml`, Lint and validate Ansible from `ci.yml`, and Check pinned
+dependencies from `supply-chain-guard.yml` before merging.
 
 ## Notes
 

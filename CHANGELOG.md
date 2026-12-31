@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Install Ansible collections only from upstream Git repositories pinned to
+  release commit SHAs, and stop using Galaxy. Renovate now owns dependency
+  updates, including digest-pinned Ubuntu test images.
 - Reconcile Chrome, Warp and Insync APT files during desktop installation so a second apply stays clean.
 
 - Add disposable integration and end-to-end runners with read-only test plans.

@@ -59,4 +59,5 @@ repos:
     rev: f9ea9a3fc0aa417e7aa0eef0d2477acbc75278c3  # frozen: v0.25.0
     hooks:
       - id: markdownlint-cli2
+        # renovate: datasource=github-releases depName=nodejs/node versioning=node extractVersion=^v(?<version>.*)$
         language_version: "24.24.0"

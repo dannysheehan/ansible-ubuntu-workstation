@@ -16,13 +16,13 @@ This is an Ansible-based automation repository for setting up Ubuntu DevOps work
   - `cli-tools/` - GitHub and 1Password CLI packages. Optional groups manage infrastructure tools.
   - `gui-applications/` - Desktop applications (chrome, warp-terminal, insync, snaps) — GUI environments only
   - `vagrant/` - Optional vagrant/libvirt setup
-- **Requirements**: `requirements.yaml` - Defines Ansible collections (community.general)
+- **Requirements**: `requirements.yaml` - Git sources and commit SHAs for Ansible collections (community.general)
 
 ## Common Commands
 
 ```bash
-# Install Ansible collections
-ansible-galaxy install -r requirements.yaml
+# Install Ansible collections from upstream Git pins
+make install-requirements
 
 # Run the full playbook (asks for sudo password)
 ansible-playbook -K playbook.yaml
